@@ -79,10 +79,10 @@ export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfCon
           const cleanUrl = ann.url.trim();
           linkSet.add(cleanUrl);
           if (Array.isArray(ann.rect) && ann.rect.length === 4) {
-            const xMin = Math.min(ann.rect[0], ann.rect[2]) - 2;
-            const xMax = Math.max(ann.rect[0], ann.rect[2]) + 2;
-            const yMin = Math.min(ann.rect[1], ann.rect[3]) - 4;
-            const yMax = Math.max(ann.rect[1], ann.rect[3]) + 4;
+            const xMin = Math.min(ann.rect[0], ann.rect[2]);
+            const xMax = Math.max(ann.rect[0], ann.rect[2]);
+            const yMin = Math.min(ann.rect[1], ann.rect[3]);
+            const yMax = Math.max(ann.rect[1], ann.rect[3]);
             pageLinks.push({ url: cleanUrl, xMin, xMax, yMin, yMax });
           }
         }
@@ -149,7 +149,16 @@ export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfCon
         const cleaned = cleanPdfSpacing(line);
         if (cleaned) {
           const matchingAnns = pageLinks
-            .filter((lnk) => row.y >= lnk.yMin && row.y <= lnk.yMax)
+            .filter((lnk) => {
+              // PDF text baseline sits inside [yMin, yMax] (or slightly above yMin for descenders)
+              const withinY = row.y >= lnk.yMin - 1 && row.y <= lnk.yMax + 1;
+              if (!withinY) return false;
+              // Require horizontal overlap with at least one text item on this row
+              return row.items.some((it) => {
+                const itEnd = it.x + Math.max(it.width, 4);
+                return itEnd >= lnk.xMin && it.x <= lnk.xMax;
+              });
+            })
             .sort((a, b) => a.xMin - b.xMin);
 
           const seenUrls = new Set<string>();
