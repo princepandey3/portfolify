@@ -11,7 +11,7 @@ Built with **React + TypeScript + Tailwind CSS** (`frontend/`) and **Node.js + E
 ### Frontend (`frontend/`)
 - **React 19** + **TypeScript** + **Vite**
 - **React Router** (`react-router-dom`) for connected multi-screen navigation
-- **Tailwind CSS** with custom design tokens (`#4F46E5` indigo accent, crisp white/neutral surfaces, `Alata`, `Instrument Sans`, and `Red Hat Mono` typography)
+- **Tailwind CSS** with custom Stitch Diary Design System tokens (`#9A3412` terracotta accent, `#FAF6EE` cream paper & `#F3EDE0` parchment surfaces, `#261F18` espresso ink, and `Playfair Display`, `Lora`, `Courier Prime` typography)
 - **Lucide React** icons
 
 ### Backend (`backend/`)
@@ -34,14 +34,14 @@ portifolify/
 │   │   └── samples/
 │   │       └── Alex_Sharma_Resume.pdf  # Synthetic sample PDF resume
 │   ├── src/
-│   │   ├── components/                 # Shared header & social icons
+│   │   ├── components/                 # Shared header, night-sky stars & social icons
 │   │   ├── context/                    # PortfolioContext & upload state
 │   │   ├── data/                       # Synthetic Alex Sharma sample data
 │   │   ├── pages/
-│   │   │   ├── LandingPage.tsx         # / — Hero, PDF dropzone, How It Works, Features, Pricing
-│   │   │   ├── ProcessingPage.tsx      # /processing — 5-stage progress & error handling
-│   │   │   ├── PreviewPage.tsx         # /preview — Desktop/Mobile preview frame
-│   │   │   └── PortfolioPage.tsx       # /portfolio/:handle — Generated portfolio website
+│   │   │   ├── LandingPage.tsx         # / — Scenic hero, PDF dropzone, Chapters, Craft & Editions
+│   │   │   ├── ProcessingPage.tsx      # /processing — 5-stage diary progress & error handling
+│   │   │   ├── PreviewPage.tsx         # /preview — Bound journal Desktop/Mobile preview frame
+│   │   │   └── PortfolioPage.tsx       # /portfolio/:handle — vCard diary portfolio with index sidebar
 │   │   ├── services/api.ts             # Typed REST client
 │   │   └── types/portfolio.ts
 │   ├── .env.example
