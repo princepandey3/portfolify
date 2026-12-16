@@ -1,13 +1,20 @@
 import { createContext, useContext } from 'react';
-import type React from 'react';
+import type { ExtractionMeta } from '../services/api';
 import type { PortfolioData } from '../types/portfolio';
+
+export type UploadStatus = 'idle' | 'uploading' | 'ready' | 'error';
 
 export interface PortfolioContextValue {
   portfolio: PortfolioData;
-  isParsing: boolean;
-  loadSamplePortfolio: () => void;
-  processResumeFile: (file: File) => Promise<void>;
-  setPortfolio: React.Dispatch<React.SetStateAction<PortfolioData>>;
+  portfolioId: string | null;
+  extractionMeta: ExtractionMeta | null;
+  uploadStatus: UploadStatus;
+  uploadError: string | null;
+  pendingFileMeta: { name: string; sizeLabel: string } | null;
+  startSampleGeneration: () => Promise<void>;
+  startFileUpload: (file: File) => Promise<void>;
+  loadPortfolioByHandle: (idOrHandle: string) => Promise<boolean>;
+  resetUploadState: () => void;
 }
 
 export const PortfolioContext = createContext<PortfolioContextValue | undefined>(undefined);

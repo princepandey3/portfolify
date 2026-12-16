@@ -76,7 +76,7 @@ export function PreviewPage() {
               </button>
 
               <Link
-                to="/portfolio"
+                to={`/portfolio/${handle}`}
                 className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
               >
                 <span>Open Full Portfolio</span>

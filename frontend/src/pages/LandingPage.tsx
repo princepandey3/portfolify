@@ -19,14 +19,15 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PortfolifyHeader } from '../components/PortfolifyHeader';
 import { usePortfolio } from '../context/usePortfolio';
-import { formatFileSize } from '../utils/resumeParser';
+import { formatFileSize } from '../utils/formatters';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { loadSamplePortfolio, processResumeFile, isParsing } = usePortfolio();
+  const { startSampleGeneration, startFileUpload, uploadStatus } = usePortfolio();
+  const isUploading = uploadStatus === 'uploading';
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadSectionRef = useRef<HTMLElement>(null);
@@ -65,14 +66,15 @@ export function LandingPage() {
     setSelectedFile(file);
   };
 
-  const handleGenerateFromSelectedFile = async () => {
-    if (!selectedFile || isParsing) return;
-    await processResumeFile(selectedFile);
+  const handleGenerateFromSelectedFile = () => {
+    if (!selectedFile || isUploading) return;
+    void startFileUpload(selectedFile);
     navigate('/processing');
   };
 
   const handleTrySample = () => {
-    loadSamplePortfolio();
+    if (isUploading) return;
+    void startSampleGeneration();
     navigate('/processing');
   };
 
@@ -273,22 +275,31 @@ export function LandingPage() {
                       </div>
                       <button
                         type="button"
-                        disabled={isParsing}
+                        disabled={isUploading}
                         onClick={handleGenerateFromSelectedFile}
                         className="inline-flex items-center justify-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change ease-state-change shrink-0 disabled:opacity-60"
                       >
-                        <span>{isParsing ? 'Reading PDF...' : 'Generate Portfolio'}</span>
+                        <span>{isUploading ? 'Uploading...' : 'Generate Portfolio'}</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   ) : (
-                    <p
-                      className={`font-body text-body-sm ${
-                        errorMessage ? 'text-error font-medium' : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {errorMessage ?? 'PDF files only · Max file size 10 MB'}
-                    </p>
+                    <div className="flex flex-col items-center gap-xs">
+                      <p
+                        className={`font-body text-body-sm ${
+                          errorMessage ? 'text-error font-medium' : 'text-on-surface-variant'
+                        }`}
+                      >
+                        {errorMessage ?? 'PDF files only · Max file size 10 MB'}
+                      </p>
+                      <a
+                        href="/samples/Alex_Sharma_Resume.pdf"
+                        download="Alex_Sharma_Resume.pdf"
+                        className="font-label text-label-sm text-primary hover:underline"
+                      >
+                        Download synthetic sample PDF (Alex_Sharma_Resume.pdf)
+                      </a>
+                    </div>
                   )}
                 </div>
               </div>

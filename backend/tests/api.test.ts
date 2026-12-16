@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import PDFDocument from 'pdfkit';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+
+function buildPdfBuffer(writeContent: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 50 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    writeContent(doc);
+    doc.end();
+  });
+}
+
+describe('Portfolify Backend API', () => {
+  const app = createApp();
+
+  it('GET /api/health returns healthy status', async () => {
+    const res = await request(app).get('/api/health');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, 'ok');
+    assert.equal(typeof res.body.llmEnabled, 'boolean');
+  });
+
+  it('POST /api/resumes/upload parses a full synthetic PDF resume and persists it', async () => {
+    const pdfBuffer = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('Priya Nair');
+      doc.fontSize(12).text('Backend Software Engineer');
+      doc.text('priya.nair@example.dev | github.com/priyanair | linkedin.com/in/priyanair');
+      doc.moveDown();
+
+      doc.fontSize(14).text('About Me');
+      doc.fontSize(11).text('Backend engineer focused on distributed APIs, PostgreSQL performance, and developer tooling.');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Experience');
+      doc.fontSize(11).text('Senior Software Engineer | Nimbus Labs | 2023 – Present');
+      doc.text('- Designed high-throughput REST APIs in Node.js and TypeScript handling 25k req/min.');
+      doc.text('- Reduced PostgreSQL p95 query latency by 38% via composite indexing.');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Education');
+      doc.fontSize(11).text('B.Tech in Computer Science | IIIT Kota | 2019 – 2023');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Technical Skills');
+      doc.fontSize(11).text('TypeScript, Python, Go, React, Node.js, Express, PostgreSQL, Redis, Docker, AWS');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Projects');
+      doc.fontSize(11).text('PulseQueue | Go, Redis, Docker');
+      doc.text('- Distributed job queue with dead-letter retries and Prometheus metrics. https://github.com/priyanair/pulsequeue');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Certifications');
+      doc.fontSize(11).text('AWS Certified Developer - Amazon Web Services');
+    });
+
+    const uploadRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', pdfBuffer, { filename: 'Priya_Nair_Resume.pdf', contentType: 'application/pdf' });
+
+    assert.equal(uploadRes.status, 201);
+    assert.ok(uploadRes.body.id);
+    assert.equal(uploadRes.body.portfolio.name, 'Priya Nair');
+    assert.equal(uploadRes.body.portfolio.role, 'Backend Software Engineer');
+    assert.equal(uploadRes.body.portfolio.contact.email, 'priya.nair@example.dev');
+    assert.equal(uploadRes.body.portfolio.contact.githubUrl, 'https://github.com/priyanair');
+    assert.equal(uploadRes.body.portfolio.contact.linkedinUrl, 'https://linkedin.com/in/priyanair');
+    assert.ok(uploadRes.body.portfolio.summary?.length >= 1);
+    assert.equal(uploadRes.body.portfolio.experience?.length, 1);
+    assert.equal(uploadRes.body.portfolio.experience[0].company, 'Nimbus Labs');
+    assert.equal(uploadRes.body.portfolio.education?.length, 1);
+    assert.ok(uploadRes.body.portfolio.skills?.programmingLanguages?.includes('TypeScript'));
+    assert.ok(uploadRes.body.portfolio.skills?.databases?.includes('PostgreSQL'));
+    assert.equal(uploadRes.body.portfolio.projects?.length, 1);
+    assert.equal(uploadRes.body.portfolio.projects[0].name, 'PulseQueue');
+    assert.equal(uploadRes.body.portfolio.certifications?.length, 1);
+
+    // Retrieve by ID and by handle
+    const getById = await request(app).get(`/api/portfolios/${uploadRes.body.id}`);
+    assert.equal(getById.status, 200);
+    assert.equal(getById.body.portfolio.name, 'Priya Nair');
+
+    const getByHandle = await request(app).get(`/api/portfolios/${uploadRes.body.handle}`);
+    assert.equal(getByHandle.status, 200);
+    assert.equal(getByHandle.body.id, uploadRes.body.id);
+  });
+
+  it('POST /api/resumes/upload omits missing sections without inventing data', async () => {
+    const minimalPdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('Rohan Verma');
+      doc.fontSize(12).text('Frontend Developer');
+      doc.moveDown();
+      doc.fontSize(14).text('Technical Skills');
+      doc.fontSize(11).text('TypeScript, React, Tailwind CSS');
+    });
+
+    const res = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', minimalPdf, { filename: 'Rohan_Verma.pdf', contentType: 'application/pdf' });
+
+    assert.equal(res.status, 201);
+    assert.equal(res.body.portfolio.name, 'Rohan Verma');
+    assert.equal(res.body.portfolio.experience, undefined);
+    assert.equal(res.body.portfolio.education, undefined);
+    assert.equal(res.body.portfolio.projects, undefined);
+    assert.equal(res.body.portfolio.certifications, undefined);
+    assert.ok(res.body.portfolio.skills?.frontend?.includes('React'));
+  });
+
+  it('POST /api/resumes/upload rejects non-PDF files and spoofed PDF headers', async () => {
+    const txtRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', Buffer.from('plain text resume'), {
+        filename: 'resume.txt',
+        contentType: 'text/plain',
+      });
+    assert.equal(txtRes.status, 400);
+    assert.equal(txtRes.body.error.code, 'UNSUPPORTED_FILE_TYPE');
+
+    const fakePdfRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', Buffer.from('NOT_A_PDF_HEADER'), {
+        filename: 'fake.pdf',
+        contentType: 'application/pdf',
+      });
+    assert.equal(fakePdfRes.status, 400);
+    assert.equal(fakePdfRes.body.error.code, 'INVALID_PDF_FORMAT');
+  });
+
+  it('POST /api/resumes/sample and GET /api/portfolios/alex-sharma return sample portfolio', async () => {
+    const sampleRes = await request(app).post('/api/resumes/sample');
+    assert.equal(sampleRes.status, 200);
+    assert.equal(sampleRes.body.portfolio.name, 'Alex Sharma');
+
+    const getRes = await request(app).get('/api/portfolios/alex-sharma');
+    assert.equal(getRes.status, 200);
+    assert.equal(getRes.body.portfolio.name, 'Alex Sharma');
+  });
+
+  it('GET /api/portfolios/:id returns 404 for unknown portfolio', async () => {
+    const res = await request(app).get('/api/portfolios/does-not-exist');
+    assert.equal(res.status, 404);
+    assert.equal(res.body.error.code, 'PORTFOLIO_NOT_FOUND');
+  });
+});

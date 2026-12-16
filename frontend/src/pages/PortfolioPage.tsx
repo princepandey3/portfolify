@@ -19,7 +19,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { GitHubIcon, LinkedInIcon } from '../components/SocialIcons';
 import { usePortfolio } from '../context/usePortfolio';
 import type { ProjectItem, SkillCategories } from '../types/portfolio';
@@ -37,11 +37,18 @@ const SKILL_CATEGORY_META: Array<{
 ];
 
 export function PortfolioPage() {
-  const { portfolio } = usePortfolio();
+  const { handle } = useParams<{ handle?: string }>();
+  const { portfolio, loadPortfolioByHandle } = usePortfolio();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [showBackBar, setShowBackBar] = useState(true);
+
+  useEffect(() => {
+    if (handle && handle !== portfolio.contact?.handle) {
+      void loadPortfolioByHandle(handle);
+    }
+  }, [handle, portfolio.contact?.handle, loadPortfolioByHandle]);
 
   useEffect(() => {
     document.title = portfolio.role
