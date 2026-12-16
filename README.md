@@ -1,7 +1,6 @@
 # Portfolify — AI Resume to Portfolio Generator
 
-**Live Website:** [https://portfolify-iota-three.vercel.app/](https://portfolify-iota-three.vercel.app/)  
-**Live Backend API:** [https://portfolify-ppzm.onrender.com/](https://portfolify-ppzm.onrender.com/) *(Health check: [`/api/health`](https://portfolify-ppzm.onrender.com/api/health))*
+**Live Website:** [https://portfolify-iota-three.vercel.app/](https://portfolify-iota-three.vercel.app/)
 
 A full-stack web application that converts an uploaded PDF resume into a responsive, shareable personal portfolio without manual form filling. Designed around the warm, literary **Portfolify Diary Design System**, every screen turns career history into a personal chronicle while strictly grounding every section in facts extracted from the resume.
 
