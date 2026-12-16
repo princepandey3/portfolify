@@ -19,7 +19,11 @@ function buildPdfBuffer(writeContent: (doc: PDFKit.PDFDocument) => void): Promis
 describe('Portfolify Backend API', () => {
   const app = createApp();
 
-  it('GET /api/health returns healthy status', async () => {
+  it('GET / and GET /api/health return healthy status', async () => {
+    const rootRes = await request(app).get('/');
+    assert.equal(rootRes.status, 200);
+    assert.equal(rootRes.body.status, 'ok');
+
     const res = await request(app).get('/api/health');
     assert.equal(res.status, 200);
     assert.equal(res.body.status, 'ok');

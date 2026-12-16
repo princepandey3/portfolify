@@ -41,6 +41,19 @@ export function createApp() {
 
   app.use(express.json());
 
+  app.get('/', (_req, res) => {
+    res.json({
+      service: 'Portfolify API',
+      status: 'ok',
+      endpoints: {
+        health: '/api/health',
+        uploadResume: 'POST /api/resumes/upload',
+        sampleResume: 'POST /api/resumes/sample',
+        portfolios: '/api/portfolios',
+      },
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
