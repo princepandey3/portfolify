@@ -30,6 +30,36 @@ flowchart LR
 
 ---
 
+## Screenshots
+
+### Application Flow — Landing & PDF Processing
+
+| Landing Page & PDF Upload Dropzone | 5-Stage Resume Extraction Progress |
+| :---: | :---: |
+| ![Landing Page](docs/screenshots/01-landing-page.jpg) | ![Processing Page](docs/screenshots/02-processing-page.jpg) |
+
+### Generated Portfolio — vCard Diary Output
+
+**Cover Hero & Diary Index Sidebar**
+![Generated Portfolio Cover](docs/screenshots/03-portfolio-cover.jpg)
+
+**Chapter I · Foreword & Notebook Summary**
+![Generated Portfolio Foreword](docs/screenshots/04-portfolio-foreword.png)
+
+**Chapter II · Chronicle (Experience, Education & Credentials with Verified Links)**
+![Generated Portfolio Chronicle](docs/screenshots/05-portfolio-chronicle.png)
+
+**Chapter II · Tools on My Desk (Categorized Technical Skills)**
+![Generated Portfolio Technical Skills](docs/screenshots/06-portfolio-tools-skills.png)
+
+**Chapter III · Selected Works (Filterable Project Cards, Live Demo & APK/GitHub Links)**
+![Generated Portfolio Selected Works](docs/screenshots/07-portfolio-selected-works.png)
+
+**Chapter IV · Write Me (Verified Contact Channels & Correspondence Form)**
+![Generated Portfolio Contact](docs/screenshots/08-portfolio-contact-footer.png)
+
+---
+
 ## Implementation Approach
 
 ### 1. Coordinate-Aware PDF Parsing & Hyperlink Mapping (`backend/src/services/pdfExtractor.ts`)
