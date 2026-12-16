@@ -1,4 +1,4 @@
-import type { PortfolioData } from '../types/portfolio.js';
+import type { ExternalLinkItem, PortfolioData } from '../types/portfolio.js';
 import type { ExtractedPdfContent } from './pdfExtractor.js';
 import { formatFileSize, parseResumeDeterministically } from './resumeParser.js';
 
@@ -8,6 +8,13 @@ interface LlmExtractionResult {
 }
 
 function buildPrompt(extracted: ExtractedPdfContent): string {
+  const lineLinkMappings = extracted.lineMeta
+    .filter((m) => m.linkDetails.length > 0)
+    .map((m) => {
+      const linkStr = m.linkDetails.map((d) => `${d.label || 'Link'} -> ${d.url}`).join('; ');
+      return `"${m.text}" => [${linkStr}]`;
+    });
+
   return [
     'You are a strict resume-to-portfolio structured information extractor.',
     'Extract ONLY facts explicitly present in the provided resume text and embedded links.',
@@ -15,6 +22,7 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
     'Keep each bullet point intact as a single sentence/string—do NOT split wrapped lines into separate bullet points.',
     'Keep each project as a single entry (do NOT split project bullet points into separate projects).',
     'Match each institution with its own degree and dates accurately.',
+    'IMPORTANT: Attach EVERY relevant certificate, GitHub, live demo, APK, or profile link from the line-link mappings into its respective section (experience[].links, projects[].githubUrl/liveDemoUrl/extraLinks, certifications[].links, contact.extraLinks). Do not leave link-only bullets like "Internship Certificate" as plain text when a URL is attached—place them in experience[].links instead.',
     'If a section or field is not present in the resume, omit it or return null/empty array.',
     'Return valid JSON matching this exact schema:',
     JSON.stringify({
@@ -28,6 +36,7 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
           company: 'string',
           duration: 'string',
           responsibilities: ['string'],
+          links: [{ label: 'string', url: 'string' }],
         },
       ],
       education: [
@@ -52,22 +61,28 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
           tags: ['string'],
           githubUrl: 'string | null',
           liveDemoUrl: 'string | null',
+          extraLinks: [{ label: 'string', url: 'string' }],
         },
       ],
       certifications: [
         {
           title: 'string',
           issuer: 'string',
+          links: [{ label: 'string', url: 'string' }],
         },
       ],
       contact: {
         email: 'string | null',
         githubUrl: 'string | null',
         linkedinUrl: 'string | null',
+        extraLinks: [{ label: 'string', url: 'string' }],
       },
     }),
     '',
-    'Embedded PDF Hyperlinks (grouped by line when available):',
+    'Line-to-Hyperlink Mappings from PDF:',
+    lineLinkMappings.length > 0 ? lineLinkMappings.join('\n') : '(none)',
+    '',
+    'All Embedded PDF Hyperlinks:',
     extracted.links.length > 0 ? extracted.links.join('\n') : '(none)',
     '',
     'Resume Text:',
@@ -77,6 +92,34 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
 
 function sanitizeArray<T>(val: unknown): T[] | undefined {
   return Array.isArray(val) && val.length > 0 ? (val as T[]) : undefined;
+}
+
+function sanitizeLinks(val: unknown): ExternalLinkItem[] | undefined {
+  if (!Array.isArray(val)) return undefined;
+  const cleaned = val
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const obj = item as Record<string, unknown>;
+      const url = typeof obj.url === 'string' ? obj.url.trim() : '';
+      const label = typeof obj.label === 'string' && obj.label.trim() ? obj.label.trim() : 'View Link';
+      if (!/^https?:\/\//i.test(url)) return null;
+      return { label, url };
+    })
+    .filter((x): x is ExternalLinkItem => x !== null);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function combineLinks(
+  primary?: ExternalLinkItem[],
+  fallback?: ExternalLinkItem[],
+): ExternalLinkItem[] | undefined {
+  const map = new Map<string, ExternalLinkItem>();
+  for (const l of [...(primary ?? []), ...(fallback ?? [])]) {
+    if (!map.has(l.url)) {
+      map.set(l.url, l);
+    }
+  }
+  return map.size > 0 ? Array.from(map.values()) : undefined;
 }
 
 const unavailableModels = new Set<string>();
@@ -186,6 +229,7 @@ export async function extractStructuredPortfolio(
       responsibilities: Array.isArray(item.responsibilities)
         ? item.responsibilities.map(String).filter(Boolean)
         : [],
+      links: combineLinks(sanitizeLinks(item.links), deterministic.experience?.[idx]?.links),
     }));
 
     const rawEdu = sanitizeArray<Record<string, unknown>>(parsed.education);
@@ -203,9 +247,15 @@ export async function extractStructuredPortfolio(
       name: String(item.name ?? ''),
       description: String(item.description ?? ''),
       tags: Array.isArray(item.tags) ? item.tags.map(String).filter(Boolean) : [],
-      githubUrl: typeof item.githubUrl === 'string' && item.githubUrl.trim() ? item.githubUrl.trim() : undefined,
+      githubUrl:
+        typeof item.githubUrl === 'string' && item.githubUrl.trim()
+          ? item.githubUrl.trim()
+          : deterministic.projects?.[idx]?.githubUrl,
       liveDemoUrl:
-        typeof item.liveDemoUrl === 'string' && item.liveDemoUrl.trim() ? item.liveDemoUrl.trim() : undefined,
+        typeof item.liveDemoUrl === 'string' && item.liveDemoUrl.trim()
+          ? item.liveDemoUrl.trim()
+          : deterministic.projects?.[idx]?.liveDemoUrl,
+      extraLinks: combineLinks(sanitizeLinks(item.extraLinks), deterministic.projects?.[idx]?.extraLinks),
     }));
 
     const rawCerts = sanitizeArray<Record<string, unknown>>(parsed.certifications);
@@ -215,6 +265,7 @@ export async function extractStructuredPortfolio(
       title: String(item.title ?? ''),
       issuer: String(item.issuer ?? ''),
       icon: icons[idx % icons.length],
+      links: combineLinks(sanitizeLinks(item.links), deterministic.certifications?.[idx]?.links),
     }));
 
     const rawContact = (parsed.contact ?? {}) as Record<string, unknown>;
@@ -249,6 +300,7 @@ export async function extractStructuredPortfolio(
             ? rawContact.linkedinUrl.trim()
             : deterministic.contact?.linkedinUrl,
         handle,
+        extraLinks: combineLinks(sanitizeLinks(rawContact.extraLinks), deterministic.contact?.extraLinks),
       },
       sourceFile: {
         name: filename,

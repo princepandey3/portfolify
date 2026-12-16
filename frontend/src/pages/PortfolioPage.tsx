@@ -66,7 +66,10 @@ export function PortfolioPage() {
   const hasProjects = Boolean(portfolio.projects && portfolio.projects.length > 0);
   const hasCertifications = Boolean(portfolio.certifications && portfolio.certifications.length > 0);
   const hasContact = Boolean(
-    portfolio.contact?.email || portfolio.contact?.githubUrl || portfolio.contact?.linkedinUrl,
+    portfolio.contact?.email ||
+      portfolio.contact?.githubUrl ||
+      portfolio.contact?.linkedinUrl ||
+      (portfolio.contact?.extraLinks && portfolio.contact.extraLinks.length > 0),
   );
 
   const navItems = [
@@ -473,6 +476,23 @@ export function PortfolioPage() {
                         ))}
                       </ul>
                     )}
+
+                    {item.links && item.links.length > 0 && (
+                      <div className="pt-sm border-t border-outline-variant flex flex-wrap items-center gap-sm">
+                        {item.links.map((link) => (
+                          <a
+                            key={link.url}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{link.label}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
@@ -612,8 +632,10 @@ export function PortfolioPage() {
                       </div>
                     </div>
 
-                    {(project.githubUrl || project.liveDemoUrl) && (
-                      <footer className="px-lg py-md border-t border-outline-variant flex items-center gap-md">
+                    {(project.githubUrl ||
+                      project.liveDemoUrl ||
+                      (project.extraLinks && project.extraLinks.length > 0)) && (
+                      <footer className="px-md sm:px-lg py-md border-t border-outline-variant flex flex-wrap items-center gap-md">
                         {project.githubUrl && (
                           <a
                             href={project.githubUrl}
@@ -641,6 +663,18 @@ export function PortfolioPage() {
                             <span>Live Demo</span>
                           </button>
                         )}
+                        {project.extraLinks?.map((extra) => (
+                          <a
+                            key={extra.url}
+                            href={extra.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-xs font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change"
+                          >
+                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                            <span>{extra.label}</span>
+                          </a>
+                        ))}
                       </footer>
                     )}
                   </article>
@@ -672,7 +706,25 @@ export function PortfolioPage() {
                     </span>
                     <div className="flex flex-col gap-xs min-w-0">
                       <h3 className="font-title text-title-md text-on-surface break-words">{cert.title}</h3>
-                      <p className="font-body text-body-sm text-on-surface-variant break-words">{cert.issuer}</p>
+                      {cert.issuer && (
+                        <p className="font-body text-body-sm text-on-surface-variant break-words">{cert.issuer}</p>
+                      )}
+                      {cert.links && cert.links.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-xs pt-xs">
+                          {cert.links.map((link) => (
+                            <a
+                              key={link.url}
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                            >
+                              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{link.label}</span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </article>
                 ))}
@@ -757,6 +809,19 @@ export function PortfolioPage() {
                       <span>GitHub</span>
                     </a>
                   )}
+
+                  {portfolio.contact?.extraLinks?.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                    >
+                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                      <span>{link.label}</span>
+                    </a>
+                  ))}
                 </div>
               </div>
             </div>

@@ -1,9 +1,15 @@
+export interface ExternalLinkItem {
+  label: string;
+  url: string;
+}
+
 export interface ExperienceItem {
   id: string;
   role: string;
   company: string;
   duration: string;
   responsibilities: string[];
+  links?: ExternalLinkItem[];
 }
 
 export interface EducationItem {
@@ -30,6 +36,7 @@ export interface ProjectItem {
   imageUrl?: string;
   githubUrl?: string;
   liveDemoUrl?: string;
+  extraLinks?: ExternalLinkItem[];
   demoNotes?: string;
 }
 
@@ -38,6 +45,7 @@ export interface CertificationItem {
   title: string;
   issuer: string;
   icon?: 'award' | 'shield' | 'star';
+  links?: ExternalLinkItem[];
 }
 
 export interface ContactInfo {
@@ -45,6 +53,7 @@ export interface ContactInfo {
   githubUrl?: string;
   linkedinUrl?: string;
   handle?: string;
+  extraLinks?: ExternalLinkItem[];
 }
 
 export interface SourceFileMeta {

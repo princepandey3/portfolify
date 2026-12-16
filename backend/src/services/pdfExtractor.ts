@@ -1,8 +1,14 @@
 import { AppError } from '../utils/appError.js';
 
+export interface PdfLineLink {
+  url: string;
+  label?: string;
+}
+
 export interface PdfLineMeta {
   text: string;
   links: string[];
+  linkDetails: PdfLineLink[];
   isBold: boolean;
 }
 
@@ -65,17 +71,19 @@ export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfCon
     for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
       const page = await doc.getPage(pageNum);
 
-      // Extract hyperlink annotations along with their Y bounding range
+      // Extract hyperlink annotations along with their X/Y bounding range
       const rawAnnotations = (await page.getAnnotations()) as PdfAnnotation[];
-      const pageLinks: Array<{ url: string; yMin: number; yMax: number }> = [];
+      const pageLinks: Array<{ url: string; xMin: number; xMax: number; yMin: number; yMax: number }> = [];
       for (const ann of rawAnnotations) {
         if (ann.url && typeof ann.url === 'string') {
           const cleanUrl = ann.url.trim();
           linkSet.add(cleanUrl);
           if (Array.isArray(ann.rect) && ann.rect.length === 4) {
+            const xMin = Math.min(ann.rect[0], ann.rect[2]) - 2;
+            const xMax = Math.max(ann.rect[0], ann.rect[2]) + 2;
             const yMin = Math.min(ann.rect[1], ann.rect[3]) - 4;
             const yMax = Math.max(ann.rect[1], ann.rect[3]) + 4;
-            pageLinks.push({ url: cleanUrl, yMin, yMax });
+            pageLinks.push({ url: cleanUrl, xMin, xMax, yMin, yMax });
           }
         }
       }
@@ -140,17 +148,37 @@ export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfCon
 
         const cleaned = cleanPdfSpacing(line);
         if (cleaned) {
-          const matchingLinks = Array.from(
-            new Set(
-              pageLinks
-                .filter((lnk) => row.y >= lnk.yMin && row.y <= lnk.yMax)
-                .map((lnk) => lnk.url),
-            ),
-          );
+          const matchingAnns = pageLinks
+            .filter((lnk) => row.y >= lnk.yMin && row.y <= lnk.yMax)
+            .sort((a, b) => a.xMin - b.xMin);
+
+          const seenUrls = new Set<string>();
+          const linkDetails: PdfLineLink[] = [];
+          for (const lnk of matchingAnns) {
+            if (seenUrls.has(lnk.url)) continue;
+            seenUrls.add(lnk.url);
+
+            const overlappingText = row.items
+              .filter((it) => {
+                const itEnd = it.x + Math.max(it.width, 4);
+                return itEnd >= lnk.xMin && it.x <= lnk.xMax;
+              })
+              .map((it) => it.text.trim())
+              .join(' ')
+              .replace(/^[•●▪◦‣\-*>|·\s]+|[|·.,;:\s]+$/g, '')
+              .trim();
+
+            linkDetails.push({
+              url: lnk.url,
+              label: overlappingText && overlappingText.length <= 48 ? overlappingText : undefined,
+            });
+          }
+
           allLines.push(cleaned);
           allLineMeta.push({
             text: cleaned,
-            links: matchingLinks,
+            links: linkDetails.map((d) => d.url),
+            linkDetails,
             isBold: totalChars > 0 && boldChars / totalChars >= 0.45,
           });
         }

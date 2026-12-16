@@ -2,11 +2,12 @@ import type {
   CertificationItem,
   EducationItem,
   ExperienceItem,
+  ExternalLinkItem,
   PortfolioData,
   ProjectItem,
   SkillCategories,
 } from '../types/portfolio.js';
-import type { ExtractedPdfContent, PdfLineMeta } from './pdfExtractor.js';
+import type { ExtractedPdfContent, PdfLineLink, PdfLineMeta } from './pdfExtractor.js';
 
 type SectionKey =
   | 'header'
@@ -229,6 +230,37 @@ function normalizeUrl(raw?: string): string | undefined {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
+function inferLinkLabel(url: string, rawLabel?: string): string {
+  const cleanLabel = rawLabel?.replace(/^[•●▪◦‣\-*>|·\s]+|[|·.,;:\s]+$/g, '').trim();
+  const isGeneric = !cleanLabel || /^(?:profile|link|url|here|view|certificate)$/i.test(cleanLabel);
+
+  if (/leetcode\.com/i.test(url)) return isGeneric ? 'LeetCode Profile' : cleanLabel!;
+  if (/codechef\.com/i.test(url)) return isGeneric ? 'CodeChef Profile' : cleanLabel!;
+  if (/codeforces\.com/i.test(url)) return isGeneric ? 'Codeforces Profile' : cleanLabel!;
+  if (/hackerrank\.com/i.test(url)) return isGeneric ? 'HackerRank Profile' : cleanLabel!;
+  if (/geeksforgeeks\.org/i.test(url)) return isGeneric ? 'GeeksforGeeks Profile' : cleanLabel!;
+  if (/kaggle\.com/i.test(url)) return isGeneric ? 'Kaggle Profile' : cleanLabel!;
+  if (/github\.com/i.test(url)) return cleanLabel && !/^profile$/i.test(cleanLabel) ? cleanLabel : 'GitHub';
+  if (/linkedin\.com/i.test(url)) return 'LinkedIn';
+  if (/expo\.dev/i.test(url)) return cleanLabel || 'Download APK';
+  if (/drive\.google\.com|credly\.com|coursera\.org|udemy\.com|edx\.org/i.test(url)) {
+    return cleanLabel && !/^(?:link|url|here)$/i.test(cleanLabel) ? cleanLabel : 'View Certificate';
+  }
+  return cleanLabel || 'View Link';
+}
+
+function mergeUniqueLinks(existing: ExternalLinkItem[], incoming: PdfLineLink[]): ExternalLinkItem[] {
+  const seen = new Set(existing.map((l) => l.url));
+  const result = [...existing];
+  for (const item of incoming) {
+    const url = normalizeUrl(item.url);
+    if (!url || /^mailto:/i.test(item.url) || seen.has(url)) continue;
+    seen.add(url);
+    result.push({ label: inferLinkLabel(url, item.label), url });
+  }
+  return result;
+}
+
 function extractMatchingSkills(text: string): SkillCategories | undefined {
   const categories: SkillCategories = {};
   for (const group of SKILL_DICTIONARY) {
@@ -263,19 +295,32 @@ function parseExperienceLines(lines: PdfLineMeta[]): ExperienceItem[] | undefine
 
   const pushCurrent = () => {
     if (current && (current.role || current.company)) {
+      if (current.links && current.links.length === 0) {
+        delete current.links;
+      }
       items.push(current);
     }
   };
 
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].text;
+    const meta = lines[i];
+    const line = meta.text;
     const bullet = isBulletLine(line);
 
     if (bullet) {
       inBulletBlock = true;
       const text = stripBullet(line);
-      if (current && text) {
-        current.responsibilities.push(text);
+      if (current) {
+        if (meta.linkDetails.length > 0) {
+          current.links = mergeUniqueLinks(current.links ?? [], meta.linkDetails);
+        }
+        const isPureLinkLabel =
+          meta.linkDetails.length > 0 &&
+          (meta.linkDetails.some((d) => d.label && d.label.toLowerCase() === text.toLowerCase()) ||
+            /^(?:internship\s+)?certificate$/i.test(text));
+        if (text && !isPureLinkLabel) {
+          current.responsibilities.push(text);
+        }
       }
       continue;
     }
@@ -312,12 +357,16 @@ function parseExperienceLines(lines: PdfLineMeta[]): ExperienceItem[] | undefine
         company: company || '',
         duration,
         responsibilities: [],
+        links: meta.linkDetails.length > 0 ? mergeUniqueLinks([], meta.linkDetails) : undefined,
       };
       continue;
     }
 
     // Wrapped continuation of the previous bullet line!
     if (inBulletBlock && current && current.responsibilities.length > 0) {
+      if (meta.linkDetails.length > 0) {
+        current.links = mergeUniqueLinks(current.links ?? [], meta.linkDetails);
+      }
       const lastIdx = current.responsibilities.length - 1;
       current.responsibilities[lastIdx] = `${current.responsibilities[lastIdx]} ${line}`.trim();
       continue;
@@ -327,6 +376,9 @@ function parseExperienceLines(lines: PdfLineMeta[]): ExperienceItem[] | undefine
     const parts = line.split(/\s*(?:\||·|@|—|–|\s-\s)\s*/).filter(Boolean);
     if (current && !current.company && current.responsibilities.length === 0) {
       current.company = parts.join(' · ');
+      if (meta.linkDetails.length > 0) {
+        current.links = mergeUniqueLinks(current.links ?? [], meta.linkDetails);
+      }
     } else if (parts.length >= 2 && ROLE_HINT_REGEX.test(parts[0])) {
       inBulletBlock = false;
       pushCurrent();
@@ -336,8 +388,12 @@ function parseExperienceLines(lines: PdfLineMeta[]): ExperienceItem[] | undefine
         company: parts.slice(1).join(' · '),
         duration: '',
         responsibilities: [],
+        links: meta.linkDetails.length > 0 ? mergeUniqueLinks([], meta.linkDetails) : undefined,
       };
     } else if (current) {
+      if (meta.linkDetails.length > 0) {
+        current.links = mergeUniqueLinks(current.links ?? [], meta.linkDetails);
+      }
       current.responsibilities.push(line);
     }
   }
@@ -527,13 +583,22 @@ function parseProjectsLines(lines: PdfLineMeta[], pdfLinks: string[]): ProjectIt
       const name = parts[0] || cleanedTitle;
       const inlineTech = parts.slice(1).join(' ');
 
+      const ghUrl = normalizeUrl(ghFromMeta || ghInline?.[0]);
+      const liveUrl = normalizeUrl(liveFromMeta || liveInline?.[0]);
+      const remainingDetails = meta.linkDetails.filter((d) => {
+        const u = normalizeUrl(d.url);
+        return u && u !== ghUrl && u !== liveUrl;
+      });
+      const extraLinks = remainingDetails.length > 0 ? mergeUniqueLinks([], remainingDetails) : undefined;
+
       current = {
         id: `proj-${items.length + 1}`,
         name,
         description: '',
         tags: extractTagsFromText(inlineTech),
-        githubUrl: normalizeUrl(ghFromMeta || ghInline?.[0]),
-        liveDemoUrl: normalizeUrl(liveFromMeta || liveInline?.[0]),
+        githubUrl: ghUrl,
+        liveDemoUrl: liveUrl,
+        extraLinks,
       };
       continue;
     }
@@ -556,6 +621,13 @@ function parseProjectsLines(lines: PdfLineMeta[], pdfLinks: string[]): ProjectIt
     if (ghFromMeta || ghInline) current.githubUrl = current.githubUrl || normalizeUrl(ghFromMeta || ghInline?.[0]);
     if (liveFromMeta || liveInline) {
       current.liveDemoUrl = current.liveDemoUrl || normalizeUrl(liveFromMeta || liveInline?.[0]);
+    }
+    const extraOnLine = meta.linkDetails.filter((d) => {
+      const u = normalizeUrl(d.url);
+      return u && u !== current?.githubUrl && u !== current?.liveDemoUrl;
+    });
+    if (extraOnLine.length > 0) {
+      current.extraLinks = mergeUniqueLinks(current.extraLinks ?? [], extraOnLine);
     }
 
     const cleanedDesc = line
@@ -588,23 +660,33 @@ function parseCertificationLines(lines: PdfLineMeta[]): CertificationItem[] | un
   for (const meta of lines) {
     const line = stripBullet(meta.text);
     if (!line) continue;
-    const colonParts = line.split(/:\s+/);
+
+    const inlineUrls = Array.from(line.matchAll(/https?:\/\/[^\s)]+/gi)).map((m) => ({
+      url: m[0],
+      label: undefined,
+    }));
+    const combinedLinks = mergeUniqueLinks([], [...meta.linkDetails, ...inlineUrls]);
+    const cleanedLine = line.replace(/https?:\/\/[^\s)]+/gi, '').trim();
+
+    const colonParts = cleanedLine.split(/:\s+/);
     if (colonParts.length >= 2 && colonParts[0].length <= 36) {
       items.push({
         id: `cert-${items.length + 1}`,
         title: colonParts[0].trim(),
         issuer: colonParts.slice(1).join(': ').trim(),
         icon: icons[items.length % icons.length],
+        links: combinedLinks.length > 0 ? combinedLinks : undefined,
       });
       continue;
     }
 
-    const parts = line.split(/\s*(?:\||·|—|–|\s-\s)\s*/).filter(Boolean);
+    const parts = cleanedLine.split(/\s*(?:\||·|—|–|\s-\s)\s*/).filter(Boolean);
     items.push({
       id: `cert-${items.length + 1}`,
-      title: parts[0] || line,
+      title: parts[0] || cleanedLine,
       issuer: parts.slice(1).join(' · '),
       icon: icons[items.length % icons.length],
+      links: combinedLinks.length > 0 ? combinedLinks : undefined,
     });
   }
 
@@ -630,7 +712,7 @@ export function parseResumeDeterministically(
   const metaList =
     extracted.lineMeta && extracted.lineMeta.length === extracted.lines.length
       ? extracted.lineMeta
-      : extracted.lines.map((text) => ({ text, links: [], isBold: false }));
+      : extracted.lines.map((text) => ({ text, links: [], linkDetails: [], isBold: false }));
 
   for (const meta of metaList) {
     const matchedHeading = detectSectionHeading(meta.text);
@@ -700,6 +782,16 @@ export function parseResumeDeterministically(
 
   const handle = slugifyHandle(nameLine);
 
+  const normalizedGh = normalizeUrl(githubRaw);
+  const normalizedLi = normalizeUrl(linkedinRaw);
+  const headerExtraDetails = sections.header
+    .flatMap((m) => m.linkDetails)
+    .filter((d) => {
+      const u = normalizeUrl(d.url);
+      return u && !/^mailto:/i.test(d.url) && u !== normalizedGh && u !== normalizedLi;
+    });
+  const headerExtraLinks = headerExtraDetails.length > 0 ? mergeUniqueLinks([], headerExtraDetails) : undefined;
+
   return {
     name: nameLine,
     logoBrand: buildLogoBrand(nameLine),
@@ -722,9 +814,10 @@ export function parseResumeDeterministically(
     certifications,
     contact: {
       email,
-      githubUrl: normalizeUrl(githubRaw),
-      linkedinUrl: normalizeUrl(linkedinRaw),
+      githubUrl: normalizedGh,
+      linkedinUrl: normalizedLi,
       handle,
+      extraLinks: headerExtraLinks,
     },
     sourceFile: {
       name: filename,

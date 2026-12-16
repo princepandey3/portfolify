@@ -199,4 +199,86 @@ describe('Portfolify Backend API', () => {
     assert.match(res.body.portfolio.education[0].institution, /Indian Institute of Information Technology Kota/);
     assert.match(res.body.portfolio.education[1].institution, /Janta Inter College/);
   });
+
+  it('maps PDF hyperlink annotations into experience, projects, and achievements sections', async () => {
+    const linkedPdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('Prince Pandey');
+      doc.fontSize(11).text('princr049@gmail.com | github.com/princepandey3');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Experience');
+      doc.fontSize(11).text('Full Stack Developer Intern | Apr 2026 - Jul 2026');
+      doc.text('Avyukt Core Technologies | Remote');
+      doc.text('• Built scalable APIs with Redis caching.');
+      doc.text('• Internship Certificate', {
+        link: 'https://drive.google.com/file/d/sample-cert/view',
+      });
+      doc.moveDown();
+
+      doc.fontSize(14).text('Projects');
+      doc
+        .fontSize(11)
+        .text('SiteInspect | ', { continued: true })
+        .text('Download APK', {
+          link: 'https://expo.dev/accounts/demo/builds/123',
+          continued: true,
+        })
+        .text(' · ', { continued: true })
+        .text('Live Portal', {
+          link: 'https://siteinspect-demo.vercel.app/',
+          continued: true,
+        })
+        .text(' · ', { continued: true })
+        .text('GitHub', {
+          link: 'https://github.com/princepandey3/site-inspection-app',
+        });
+      doc.text('• Built an offline-first mobile and web platform.');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Achievements');
+      doc
+        .fontSize(11)
+        .text('Competitive Programming: LeetCode 1800+ ', { continued: true })
+        .text('Profile', {
+          link: 'https://leetcode.com/u/prince_pandey_692/',
+          continued: true,
+        })
+        .text('; CodeChef 3-Star ', { continued: true })
+        .text('Profile', {
+          link: 'https://www.codechef.com/users/princepandey15',
+        });
+    });
+
+    const res = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', linkedPdf, { filename: 'linked.pdf', contentType: 'application/pdf' });
+
+    assert.equal(res.status, 201);
+    assert.equal(res.body.portfolio.experience[0].responsibilities.length, 1);
+    assert.equal(
+      res.body.portfolio.experience[0].links?.[0]?.url,
+      'https://drive.google.com/file/d/sample-cert/view',
+    );
+    assert.equal(
+      res.body.portfolio.projects[0].githubUrl,
+      'https://github.com/princepandey3/site-inspection-app',
+    );
+    assert.equal(
+      res.body.portfolio.projects[0].liveDemoUrl,
+      'https://siteinspect-demo.vercel.app/',
+    );
+    assert.equal(
+      res.body.portfolio.projects[0].extraLinks?.[0]?.url,
+      'https://expo.dev/accounts/demo/builds/123',
+    );
+    assert.equal(res.body.portfolio.certifications[0].links?.length, 2);
+    assert.equal(
+      res.body.portfolio.certifications[0].links[0].label,
+      'LeetCode Profile',
+    );
+    assert.equal(
+      res.body.portfolio.certifications[0].links[1].label,
+      'CodeChef Profile',
+    );
+  });
 });
