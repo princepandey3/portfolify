@@ -197,13 +197,6 @@
   html {
     scroll-behavior: auto;
   }
-  .falling-star {
-    display: none;
-  }
-  .twinkle-star {
-    animation: none;
-    opacity: 0.5;
-  }
   .ai-sparkle-anim,
   .step-spinner-anim,
   .step-check-anim,
