@@ -10,13 +10,27 @@ export function createApp() {
 
   const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:4173')
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+
+  const isOriginAllowed = (origin: string): boolean => {
+    const normalized = origin.replace(/\/+$/, '');
+    return allowedOrigins.some((pattern) => {
+      if (pattern === '*') return true;
+      if (pattern.includes('*')) {
+        const regex = new RegExp(
+          `^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`,
+        );
+        return regex.test(normalized);
+      }
+      return pattern === normalized;
+    });
+  };
 
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || isOriginAllowed(origin)) {
           callback(null, true);
           return;
         }

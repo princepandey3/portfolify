@@ -142,3 +142,28 @@ cd ../frontend
 npm run build
 npm run lint
 ```
+
+---
+
+## Deploying to Render (Backend) & Vercel (Frontend)
+
+### 1. Deploy Backend on Render
+1. In Render, create a **New Web Service** (or **Blueprint** using `render.yaml`) connected to `princepandey3/portfolify`.
+2. Set:
+   - **Root Directory:** `backend`
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+3. Add Environment Variables:
+   - `CORS_ORIGIN`: your Vercel URL (e.g. `https://your-app.vercel.app,https://*.vercel.app`)
+   - `GEMINI_API_KEY`: *(optional)* your Google Gemini API key
+   - `GEMINI_MODEL`: `gemini-flash-lite-latest`
+
+### 2. Deploy Frontend on Vercel
+1. In Vercel, **Import Project** `princepandey3/portfolify`.
+2. Set:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite` (Build: `npm run build`, Output: `dist`)
+3. Add Environment Variable:
+   - `VITE_API_BASE_URL`: your Render backend URL (e.g. `https://portfolify-api.onrender.com`, without a trailing slash)
+4. `frontend/vercel.json` is included so client-side routes (`/processing`, `/preview`, `/portfolio/:handle`) work cleanly on direct page reloads.
