@@ -345,7 +345,7 @@ export function PortfolioPage() {
                     <p className="text-on-surface-variant">{'};'}</p>
                   </div>
 
-                  {(portfolio.heroStats?.length || hasProjects || hasSkills) && (
+                  {(portfolio.heroStats?.length || hasExperience || hasProjects || hasSkills) && (
                     <div className="grid grid-cols-3 gap-sm">
                       {portfolio.heroStats ? (
                         portfolio.heroStats.map((stat) => (
@@ -359,24 +359,34 @@ export function PortfolioPage() {
                         ))
                       ) : (
                         <>
-                          <div className="p-sm rounded bg-surface border border-outline-variant text-center">
-                            <p className="font-title text-title-md text-on-surface tabular-nums">
-                              {portfolio.experience?.length ?? 0}
-                            </p>
-                            <p className="font-body text-body-sm text-on-surface-variant">Roles</p>
-                          </div>
-                          <div className="p-sm rounded bg-surface border border-outline-variant text-center">
-                            <p className="font-title text-title-md text-on-surface tabular-nums">
-                              {portfolio.projects?.length ?? 0}
-                            </p>
-                            <p className="font-body text-body-sm text-on-surface-variant">Projects</p>
-                          </div>
-                          <div className="p-sm rounded bg-surface border border-outline-variant text-center">
-                            <p className="font-title text-title-md text-on-surface tabular-nums">
-                              {totalSkillsCount}
-                            </p>
-                            <p className="font-body text-body-sm text-on-surface-variant">Skills</p>
-                          </div>
+                          {hasExperience && (
+                            <div className="p-sm rounded bg-surface border border-outline-variant text-center">
+                              <p className="font-title text-title-md text-on-surface tabular-nums">
+                                {portfolio.experience!.length}
+                              </p>
+                              <p className="font-body text-body-sm text-on-surface-variant">
+                                {portfolio.experience!.length === 1 ? 'Role' : 'Roles'}
+                              </p>
+                            </div>
+                          )}
+                          {hasProjects && (
+                            <div className="p-sm rounded bg-surface border border-outline-variant text-center">
+                              <p className="font-title text-title-md text-on-surface tabular-nums">
+                                {portfolio.projects!.length}
+                              </p>
+                              <p className="font-body text-body-sm text-on-surface-variant">
+                                {portfolio.projects!.length === 1 ? 'Project' : 'Projects'}
+                              </p>
+                            </div>
+                          )}
+                          {hasSkills && (
+                            <div className="p-sm rounded bg-surface border border-outline-variant text-center">
+                              <p className="font-title text-title-md text-on-surface tabular-nums">
+                                {totalSkillsCount}
+                              </p>
+                              <p className="font-body text-body-sm text-on-surface-variant">Skills</p>
+                            </div>
+                          )}
                         </>
                       )}
                     </div>

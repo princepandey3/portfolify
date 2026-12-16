@@ -712,8 +712,7 @@ export function parseResumeDeterministically(
       flatSkills.length > 0
         ? {
             stack: flatSkills.slice(0, 3),
-            focus: roleLine || 'Software Engineering',
-            openToOpportunities: true,
+            focus: roleLine,
           }
         : undefined,
     experience,
