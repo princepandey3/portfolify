@@ -1,4 +1,5 @@
 import type { ExternalLinkItem, PortfolioData } from '../types/portfolio.js';
+import { sanitizeEmail, sanitizeExternalUrl } from '../utils/urlValidator.js';
 import type { ExtractedPdfContent } from './pdfExtractor.js';
 import { formatFileSize, parseResumeDeterministically } from './resumeParser.js';
 
@@ -100,9 +101,9 @@ function sanitizeLinks(val: unknown): ExternalLinkItem[] | undefined {
     .map((item) => {
       if (!item || typeof item !== 'object') return null;
       const obj = item as Record<string, unknown>;
-      const url = typeof obj.url === 'string' ? obj.url.trim() : '';
+      const url = sanitizeExternalUrl(obj.url);
+      if (!url) return null;
       const label = typeof obj.label === 'string' && obj.label.trim() ? obj.label.trim() : 'View Link';
-      if (!/^https?:\/\//i.test(url)) return null;
       return { label, url };
     })
     .filter((x): x is ExternalLinkItem => x !== null);
@@ -247,14 +248,8 @@ export async function extractStructuredPortfolio(
       name: String(item.name ?? ''),
       description: String(item.description ?? ''),
       tags: Array.isArray(item.tags) ? item.tags.map(String).filter(Boolean) : [],
-      githubUrl:
-        typeof item.githubUrl === 'string' && item.githubUrl.trim()
-          ? item.githubUrl.trim()
-          : deterministic.projects?.[idx]?.githubUrl,
-      liveDemoUrl:
-        typeof item.liveDemoUrl === 'string' && item.liveDemoUrl.trim()
-          ? item.liveDemoUrl.trim()
-          : deterministic.projects?.[idx]?.liveDemoUrl,
+      githubUrl: sanitizeExternalUrl(item.githubUrl) ?? deterministic.projects?.[idx]?.githubUrl,
+      liveDemoUrl: sanitizeExternalUrl(item.liveDemoUrl) ?? deterministic.projects?.[idx]?.liveDemoUrl,
       extraLinks: combineLinks(sanitizeLinks(item.extraLinks), deterministic.projects?.[idx]?.extraLinks),
     }));
 
@@ -287,18 +282,9 @@ export async function extractStructuredPortfolio(
       projects: projects ?? deterministic.projects,
       certifications: certifications ?? deterministic.certifications,
       contact: {
-        email:
-          typeof rawContact.email === 'string' && rawContact.email.trim()
-            ? rawContact.email.trim()
-            : deterministic.contact?.email,
-        githubUrl:
-          typeof rawContact.githubUrl === 'string' && rawContact.githubUrl.trim()
-            ? rawContact.githubUrl.trim()
-            : deterministic.contact?.githubUrl,
-        linkedinUrl:
-          typeof rawContact.linkedinUrl === 'string' && rawContact.linkedinUrl.trim()
-            ? rawContact.linkedinUrl.trim()
-            : deterministic.contact?.linkedinUrl,
+        email: sanitizeEmail(rawContact.email) ?? deterministic.contact?.email,
+        githubUrl: sanitizeExternalUrl(rawContact.githubUrl) ?? deterministic.contact?.githubUrl,
+        linkedinUrl: sanitizeExternalUrl(rawContact.linkedinUrl) ?? deterministic.contact?.linkedinUrl,
         handle,
         extraLinks: combineLinks(sanitizeLinks(rawContact.extraLinks), deterministic.contact?.extraLinks),
       },

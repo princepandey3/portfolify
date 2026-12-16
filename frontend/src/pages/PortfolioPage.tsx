@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -23,6 +24,7 @@ import { Link, useParams } from 'react-router-dom';
 import { GitHubIcon, LinkedInIcon } from '../components/SocialIcons';
 import { usePortfolio } from '../context/usePortfolio';
 import type { ProjectItem, SkillCategories } from '../types/portfolio';
+import { getSafeDemoTarget, getSafeEmail, getSafeExternalUrl } from '../utils/formatters';
 
 const SKILL_CATEGORY_META: Array<{
   key: keyof SkillCategories;
@@ -43,18 +45,42 @@ export function PortfolioPage() {
   const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [showBackBar, setShowBackBar] = useState(true);
+  const [failedHandle, setFailedHandle] = useState<string | null>(null);
+  const [dismissedErrorHandle, setDismissedErrorHandle] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     if (handle && handle !== portfolio.contact?.handle) {
-      void loadPortfolioByHandle(handle);
+      void loadPortfolioByHandle(handle).then((found) => {
+        if (active && !found) {
+          setFailedHandle(handle);
+        }
+      });
     }
+    return () => {
+      active = false;
+    };
   }, [handle, portfolio.contact?.handle, loadPortfolioByHandle]);
+
+  const lookupError = Boolean(
+    handle &&
+      failedHandle === handle &&
+      dismissedErrorHandle !== handle &&
+      handle !== portfolio.contact?.handle,
+  );
 
   useEffect(() => {
     document.title = portfolio.role
       ? `${portfolio.name} — ${portfolio.role}`
       : `${portfolio.name} — Portfolio`;
   }, [portfolio.name, portfolio.role]);
+
+  const safeEmail = getSafeEmail(portfolio.contact?.email);
+  const safeGithubUrl = getSafeExternalUrl(portfolio.contact?.githubUrl);
+  const safeLinkedinUrl = getSafeExternalUrl(portfolio.contact?.linkedinUrl);
+  const safeContactExtras = (portfolio.contact?.extraLinks ?? []).filter((l) =>
+    Boolean(getSafeExternalUrl(l.url)),
+  );
 
   const hasAbout = Boolean(portfolio.summary && portfolio.summary.length > 0);
   const hasExperience = Boolean(portfolio.experience && portfolio.experience.length > 0);
@@ -66,10 +92,7 @@ export function PortfolioPage() {
   const hasProjects = Boolean(portfolio.projects && portfolio.projects.length > 0);
   const hasCertifications = Boolean(portfolio.certifications && portfolio.certifications.length > 0);
   const hasContact = Boolean(
-    portfolio.contact?.email ||
-      portfolio.contact?.githubUrl ||
-      portfolio.contact?.linkedinUrl ||
-      (portfolio.contact?.extraLinks && portfolio.contact.extraLinks.length > 0),
+    safeEmail || safeGithubUrl || safeLinkedinUrl || safeContactExtras.length > 0,
   );
 
   const navItems = [
@@ -214,6 +237,39 @@ export function PortfolioPage() {
       </header>
 
       <main id="top" className="flex-1">
+        {lookupError && (
+          <div
+            role="status"
+            className="bg-error-container/50 border-b border-error/30 px-md sm:px-lg py-sm"
+          >
+            <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-sm">
+              <div className="flex items-center gap-xs text-on-error-container font-body text-body-sm">
+                <AlertCircle className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
+                <span>
+                  Portfolio link &ldquo;{handle}&rdquo; was not found or expired on the server. Showing your latest
+                  available portfolio instead.
+                </span>
+              </div>
+              <div className="flex items-center gap-sm">
+                <Link
+                  to="/#resume-upload"
+                  className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
+                >
+                  Upload Resume
+                </Link>
+                <button
+                  type="button"
+                  aria-label="Dismiss notice"
+                  onClick={() => setDismissedErrorHandle(handle ?? null)}
+                  className="text-on-surface-variant hover:text-on-surface"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 2. Hero (Split Layout) */}
         <section className="py-xl sm:py-2xl lg:py-section bg-surface surface-enter-anim">
           <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
@@ -268,11 +324,11 @@ export function PortfolioPage() {
                 </div>
 
                 {/* Social Links */}
-                {(portfolio.contact?.githubUrl || portfolio.contact?.linkedinUrl) && (
+                {(safeGithubUrl || safeLinkedinUrl) && (
                   <div className="flex items-center gap-sm pt-sm">
-                    {portfolio.contact?.githubUrl && (
+                    {safeGithubUrl && (
                       <a
-                        href={portfolio.contact.githubUrl}
+                        href={safeGithubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${portfolio.name} on GitHub`}
@@ -281,9 +337,9 @@ export function PortfolioPage() {
                         <GitHubIcon className="w-4 h-4" />
                       </a>
                     )}
-                    {portfolio.contact?.linkedinUrl && (
+                    {safeLinkedinUrl && (
                       <a
-                        href={portfolio.contact.linkedinUrl}
+                        href={safeLinkedinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${portfolio.name} on LinkedIn`}
@@ -477,22 +533,29 @@ export function PortfolioPage() {
                       </ul>
                     )}
 
-                    {item.links && item.links.length > 0 && (
-                      <div className="pt-sm border-t border-outline-variant flex flex-wrap items-center gap-sm">
-                        {item.links.map((link) => (
-                          <a
-                            key={link.url}
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>{link.label}</span>
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                    {(() => {
+                      const validLinks = (item.links ?? []).filter((l) => Boolean(getSafeExternalUrl(l.url)));
+                      if (validLinks.length === 0) return null;
+                      return (
+                        <div className="pt-sm border-t border-outline-variant flex flex-wrap items-center gap-sm">
+                          {validLinks.map((link) => {
+                            const href = getSafeExternalUrl(link.url)!;
+                            return (
+                              <a
+                                key={href}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>{link.label}</span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
                   </article>
                 ))}
               </div>
@@ -632,51 +695,62 @@ export function PortfolioPage() {
                       </div>
                     </div>
 
-                    {(project.githubUrl ||
-                      project.liveDemoUrl ||
-                      (project.extraLinks && project.extraLinks.length > 0)) && (
-                      <footer className="px-md sm:px-lg py-md border-t border-outline-variant flex flex-wrap items-center gap-md">
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-xs font-label text-label-md text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change"
-                          >
-                            <GitHubIcon className="w-4 h-4" />
-                            <span>GitHub</span>
-                          </a>
-                        )}
-                        {project.liveDemoUrl && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (project.liveDemoUrl!.startsWith('http')) {
-                                window.open(project.liveDemoUrl, '_blank', 'noopener,noreferrer');
-                              } else {
-                                setActiveDemoProject(project);
-                              }
-                            }}
-                            className="inline-flex items-center gap-xs font-label text-label-md text-primary hover:underline"
-                          >
-                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                            <span>Live Demo</span>
-                          </button>
-                        )}
-                        {project.extraLinks?.map((extra) => (
-                          <a
-                            key={extra.url}
-                            href={extra.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-xs font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change"
-                          >
-                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                            <span>{extra.label}</span>
-                          </a>
-                        ))}
-                      </footer>
-                    )}
+                    {(() => {
+                      const safeProjectGithub = getSafeExternalUrl(project.githubUrl);
+                      const safeProjectDemo = getSafeDemoTarget(project.liveDemoUrl);
+                      const safeExtras = (project.extraLinks ?? []).filter((l) =>
+                        Boolean(getSafeExternalUrl(l.url)),
+                      );
+                      if (!safeProjectGithub && !safeProjectDemo && safeExtras.length === 0) {
+                        return null;
+                      }
+                      return (
+                        <footer className="px-md sm:px-lg py-md border-t border-outline-variant flex flex-wrap items-center gap-md">
+                          {safeProjectGithub && (
+                            <a
+                              href={safeProjectGithub}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-xs font-label text-label-md text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change"
+                            >
+                              <GitHubIcon className="w-4 h-4" />
+                              <span>GitHub</span>
+                            </a>
+                          )}
+                          {safeProjectDemo && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (safeProjectDemo.startsWith('http')) {
+                                  window.open(safeProjectDemo, '_blank', 'noopener,noreferrer');
+                                } else {
+                                  setActiveDemoProject(project);
+                                }
+                              }}
+                              className="inline-flex items-center gap-xs font-label text-label-md text-primary hover:underline"
+                            >
+                              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                              <span>Live Demo</span>
+                            </button>
+                          )}
+                          {safeExtras.map((extra) => {
+                            const href = getSafeExternalUrl(extra.url)!;
+                            return (
+                              <a
+                                key={href}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-xs font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change"
+                              >
+                                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                                <span>{extra.label}</span>
+                              </a>
+                            );
+                          })}
+                        </footer>
+                      );
+                    })()}
                   </article>
                 ))}
               </div>
@@ -709,22 +783,31 @@ export function PortfolioPage() {
                       {cert.issuer && (
                         <p className="font-body text-body-sm text-on-surface-variant break-words">{cert.issuer}</p>
                       )}
-                      {cert.links && cert.links.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-xs pt-xs">
-                          {cert.links.map((link) => (
-                            <a
-                              key={link.url}
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
-                            >
-                              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-                              <span>{link.label}</span>
-                            </a>
-                          ))}
-                        </div>
-                      )}
+                      {(() => {
+                        const validCertLinks = (cert.links ?? []).filter((l) =>
+                          Boolean(getSafeExternalUrl(l.url)),
+                        );
+                        if (validCertLinks.length === 0) return null;
+                        return (
+                          <div className="flex flex-wrap items-center gap-xs pt-xs">
+                            {validCertLinks.map((link) => {
+                              const href = getSafeExternalUrl(link.url)!;
+                              return (
+                                <a
+                                  key={href}
+                                  href={href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                                >
+                                  <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                  <span>{link.label}</span>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </article>
                 ))}
@@ -751,9 +834,9 @@ export function PortfolioPage() {
                   </p>
                 </div>
 
-                {portfolio.contact?.email && (
+                {safeEmail && (
                   <div className="max-w-full inline-flex flex-wrap items-center justify-center gap-sm px-md py-xs rounded-full bg-surface-container-low border border-outline-variant">
-                    <span className="font-mono text-mono-sm text-on-surface break-all">{portfolio.contact.email}</span>
+                    <span className="font-mono text-mono-sm text-on-surface break-all">{safeEmail}</span>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
@@ -776,9 +859,9 @@ export function PortfolioPage() {
                 )}
 
                 <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-sm sm:gap-md">
-                  {portfolio.contact?.email && (
+                  {safeEmail && (
                     <a
-                      href={`mailto:${portfolio.contact.email}`}
+                      href={`mailto:${safeEmail}`}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
@@ -786,9 +869,9 @@ export function PortfolioPage() {
                     </a>
                   )}
 
-                  {portfolio.contact?.linkedinUrl && (
+                  {safeLinkedinUrl && (
                     <a
-                      href={portfolio.contact.linkedinUrl}
+                      href={safeLinkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
@@ -798,9 +881,9 @@ export function PortfolioPage() {
                     </a>
                   )}
 
-                  {portfolio.contact?.githubUrl && (
+                  {safeGithubUrl && (
                     <a
-                      href={portfolio.contact.githubUrl}
+                      href={safeGithubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
@@ -810,18 +893,21 @@ export function PortfolioPage() {
                     </a>
                   )}
 
-                  {portfolio.contact?.extraLinks?.map((link) => (
-                    <a
-                      key={link.url}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
-                    >
-                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                      <span>{link.label}</span>
-                    </a>
-                  ))}
+                  {safeContactExtras.map((link) => {
+                    const href = getSafeExternalUrl(link.url)!;
+                    return (
+                      <a
+                        key={href}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                      >
+                        <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                        <span>{link.label}</span>
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -843,9 +929,9 @@ export function PortfolioPage() {
             </span>
           </div>
           <div className="flex items-center justify-center gap-lg">
-            {portfolio.contact?.githubUrl && (
+            {safeGithubUrl && (
               <a
-                href={portfolio.contact.githubUrl}
+                href={safeGithubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-body text-body-sm text-on-surface-variant hover:text-primary"
@@ -853,9 +939,9 @@ export function PortfolioPage() {
                 GitHub
               </a>
             )}
-            {portfolio.contact?.linkedinUrl && (
+            {safeLinkedinUrl && (
               <a
-                href={portfolio.contact.linkedinUrl}
+                href={safeLinkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-body text-body-sm text-on-surface-variant hover:text-primary"
@@ -863,9 +949,9 @@ export function PortfolioPage() {
                 LinkedIn
               </a>
             )}
-            {portfolio.contact?.email && (
+            {safeEmail && (
               <a
-                href={`mailto:${portfolio.contact.email}`}
+                href={`mailto:${safeEmail}`}
                 className="font-body text-body-sm text-on-surface-variant hover:text-primary"
               >
                 Email
@@ -952,9 +1038,9 @@ export function PortfolioPage() {
                 {activeDemoProject.demoNotes ?? activeDemoProject.description}
               </p>
               <div className="flex flex-wrap items-center justify-end gap-sm pt-sm border-t border-outline-variant">
-                {activeDemoProject.githubUrl && (
+                {getSafeExternalUrl(activeDemoProject.githubUrl) && (
                   <a
-                    href={activeDemoProject.githubUrl}
+                    href={getSafeExternalUrl(activeDemoProject.githubUrl)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-xs px-lg py-sm rounded border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container-low"

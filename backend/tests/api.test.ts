@@ -281,4 +281,17 @@ describe('Portfolify Backend API', () => {
       'CodeChef Profile',
     );
   });
+
+  it('rejects malformed, placeholder, and unsafe URLs gracefully', async () => {
+    const { sanitizeEmail, sanitizeExternalUrl } = await import('../src/utils/urlValidator.js');
+    assert.equal(sanitizeExternalUrl('javascript:alert(1)'), undefined);
+    assert.equal(sanitizeExternalUrl('data:text/html,hi'), undefined);
+    assert.equal(sanitizeExternalUrl('N/A'), undefined);
+    assert.equal(sanitizeExternalUrl('#'), undefined);
+    assert.equal(sanitizeExternalUrl('http://'), undefined);
+    assert.equal(sanitizeExternalUrl('github.com/princepandey3'), 'https://github.com/princepandey3');
+    assert.equal(sanitizeExternalUrl('https://siteinspect.vercel.app/'), 'https://siteinspect.vercel.app/');
+    assert.equal(sanitizeEmail('N/A'), undefined);
+    assert.equal(sanitizeEmail('mailto:prince@example.com'), 'prince@example.com');
+  });
 });

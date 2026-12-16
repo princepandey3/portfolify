@@ -8,6 +8,7 @@ import type {
   SkillCategories,
 } from '../types/portfolio.js';
 import type { ExtractedPdfContent, PdfLineLink, PdfLineMeta } from './pdfExtractor.js';
+import { sanitizeEmail, sanitizeExternalUrl } from '../utils/urlValidator.js';
 
 type SectionKey =
   | 'header'
@@ -223,11 +224,7 @@ function slugifyHandle(name: string): string {
 }
 
 function normalizeUrl(raw?: string): string | undefined {
-  if (!raw) return undefined;
-  const trimmed = raw.replace(/[),.;]+$/, '').trim();
-  if (!trimmed) return undefined;
-  if (/^mailto:/i.test(trimmed)) return trimmed.replace(/^mailto:/i, '');
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return sanitizeExternalUrl(raw);
 }
 
 function inferLinkLabel(url: string, rawLabel?: string): string {
@@ -726,9 +723,9 @@ export function parseResumeDeterministically(
   const combinedTextAndLinks = `${extracted.rawText}\n${extracted.links.join('\n')}`;
 
   // Prefer full hyperlink annotations for contact links over shortened display text
-  const emailFromLink = extracted.links.find((l) => /^mailto:/i.test(l))?.replace(/^mailto:/i, '');
+  const emailFromLink = extracted.links.find((l) => /^mailto:/i.test(l));
   const emailFromText = extracted.rawText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)?.[0];
-  const email = emailFromLink || emailFromText;
+  const email = sanitizeEmail(emailFromLink || emailFromText);
 
   const githubRaw =
     extracted.links.find((l) => /github\.com\/[A-Za-z0-9_-]+\/?$/i.test(l)) ||
