@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PortfolifyHeader } from '../components/PortfolifyHeader';
+import { NightSkyStars } from '../components/NightSkyStars';
 import { usePortfolio } from '../context/usePortfolio';
 import { formatFileSize } from '../utils/formatters';
 
@@ -95,40 +96,7 @@ export function LandingPage() {
           <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-0">
             <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-on-surface/80 via-on-surface/60 to-on-surface/45" />
-
-            <span
-              className="falling-star"
-              style={{ top: '-20px', left: '22%', animationDelay: '0s', animationDuration: '4.6s' }}
-            />
-            <span
-              className="falling-star"
-              style={{ top: '-10px', left: '48%', animationDelay: '1.4s', animationDuration: '5.2s' }}
-            />
-            <span
-              className="falling-star"
-              style={{ top: '10px', left: '74%', animationDelay: '0.7s', animationDuration: '4.2s' }}
-            />
-            <span
-              className="falling-star"
-              style={{ top: '40px', left: '92%', animationDelay: '2.3s', animationDuration: '5.0s' }}
-            />
-
-            <svg
-              className="twinkle-star w-3.5 h-3.5 text-primary-container"
-              style={{ top: '18%', left: '12%', animationDelay: '0.2s' }}
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
-            </svg>
-            <svg
-              className="twinkle-star w-4 h-4 text-primary-container"
-              style={{ top: '14%', left: '84%', animationDelay: '0.9s' }}
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
-            </svg>
+            <NightSkyStars variant="hero" />
           </div>
 
           <div className="relative z-10 max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">

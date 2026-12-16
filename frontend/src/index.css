@@ -40,14 +40,31 @@
     transform: translate3d(0, 0, 0) rotate(-35deg);
     opacity: 0;
   }
-  12% {
-    opacity: 0.8;
+  10% {
+    opacity: 0.9;
   }
   75% {
-    opacity: 0.55;
+    opacity: 0.65;
   }
   100% {
-    transform: translate3d(-420px, 420px, 0) rotate(-35deg);
+    transform: translate3d(-440px, 440px, 0) rotate(-35deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fallingStarDesktop {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-35deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  78% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-720px, 580px, 0) rotate(-35deg);
     opacity: 0;
   }
 }
@@ -56,28 +73,30 @@
   0%,
   100% {
     transform: scale(0.85);
-    opacity: 0.25;
+    opacity: 0.3;
   }
   50% {
-    transform: scale(1.15);
-    opacity: 0.75;
+    transform: scale(1.18);
+    opacity: 0.85;
   }
 }
 
 .falling-star {
   position: absolute;
-  width: 120px;
-  height: 1.5px;
+  width: 135px;
+  height: 1.75px;
+  opacity: 0;
   background: linear-gradient(
     90deg,
-    rgba(253, 232, 220, 0.9) 0%,
-    rgba(253, 232, 220, 0.35) 55%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(253, 232, 220, 0.75) 22%,
+    rgba(253, 232, 220, 0.28) 60%,
     rgba(253, 232, 220, 0) 100%
   );
   border-radius: 9999px;
   pointer-events: none;
   will-change: transform, opacity;
-  animation: fallingStar 4.8s linear infinite;
+  animation: fallingStar 4.4s linear infinite;
 }
 
 .falling-star::before {
@@ -85,12 +104,27 @@
   position: absolute;
   left: 0;
   top: 50%;
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 9999px;
   background-color: #ffffff;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 10px 3px rgba(253, 232, 220, 0.7);
+  box-shadow:
+    0 0 10px 3px rgba(253, 232, 220, 0.85),
+    0 0 18px 6px rgba(253, 232, 220, 0.35);
+}
+
+@media (min-width: 768px) {
+  .falling-star {
+    width: 195px;
+    height: 2px;
+    animation-name: fallingStarDesktop;
+  }
+
+  .falling-star::before {
+    width: 5.5px;
+    height: 5.5px;
+  }
 }
 
 .twinkle-star {
@@ -163,10 +197,12 @@
   html {
     scroll-behavior: auto;
   }
-  .falling-star,
+  .falling-star {
+    display: none;
+  }
   .twinkle-star {
     animation: none;
-    opacity: 0.35;
+    opacity: 0.5;
   }
   .ai-sparkle-anim,
   .step-spinner-anim,

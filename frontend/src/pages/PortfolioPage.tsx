@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { GitHubIcon, LinkedInIcon } from '../components/SocialIcons';
+import { NightSkyStars } from '../components/NightSkyStars';
 import { usePortfolio } from '../context/usePortfolio';
 import type { ProjectItem, SkillCategories } from '../types/portfolio';
 import { getSafeDemoTarget, getSafeEmail, getSafeExternalUrl } from '../utils/formatters';
@@ -538,36 +539,7 @@ export function PortfolioPage() {
           <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-0">
             <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-b from-on-surface/70 via-on-surface/60 to-on-surface/75" />
-
-            <span
-              className="falling-star"
-              style={{ top: '-20px', left: '22%', animationDelay: '0s', animationDuration: '4.6s' }}
-            />
-            <span
-              className="falling-star"
-              style={{ top: '-10px', left: '48%', animationDelay: '1.4s', animationDuration: '5.2s' }}
-            />
-            <span
-              className="falling-star"
-              style={{ top: '10px', left: '74%', animationDelay: '0.7s', animationDuration: '4.2s' }}
-            />
-
-            <svg
-              className="twinkle-star w-3.5 h-3.5 text-primary-container"
-              style={{ top: '18%', left: '12%', animationDelay: '0.2s' }}
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
-            </svg>
-            <svg
-              className="twinkle-star w-4 h-4 text-primary-container"
-              style={{ top: '14%', left: '84%', animationDelay: '0.9s' }}
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
-            </svg>
+            <NightSkyStars variant="hero" />
           </div>
 
           <div className="relative z-10 max-w-4xl mx-auto px-lg lg:px-2xl py-xl lg:py-2xl text-center flex flex-col items-center gap-lg">

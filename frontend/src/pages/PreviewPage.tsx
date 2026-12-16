@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PortfolifyHeader } from '../components/PortfolifyHeader';
+import { NightSkyStars } from '../components/NightSkyStars';
 import { usePortfolio } from '../context/usePortfolio';
 
 function getInitials(name: string): string {
@@ -57,9 +58,10 @@ export function PreviewPage() {
             aria-label="Success summary"
             className="relative overflow-hidden rounded-lg border border-outline-variant bg-on-surface p-md sm:p-lg lg:p-xl shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-md sm:gap-lg"
           >
-            <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-0">
+            <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-0">
               <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-r from-on-surface/80 via-on-surface/65 to-on-surface/45" />
+              <NightSkyStars variant="banner" />
             </div>
 
             <div className="relative z-10 flex items-start gap-md min-w-0">

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PortfolifyHeader } from '../components/PortfolifyHeader';
+import { NightSkyStars } from '../components/NightSkyStars';
 import { usePortfolio } from '../context/usePortfolio';
 
 const STAGES = [
@@ -73,9 +74,10 @@ export function ProcessingPage() {
 
       {/* Centered Diary Writing Workspace with Scenic Backdrop */}
       <main className="relative overflow-hidden flex-1 flex items-center justify-center px-md py-lg sm:py-xl lg:py-2xl bg-on-surface">
-        <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-0">
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-0">
           <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-on-surface/50" />
+          <NightSkyStars variant="banner" />
         </div>
 
         <div className="relative z-10 w-full max-w-2xl">
