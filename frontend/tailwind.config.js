@@ -7,32 +7,32 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Classic Diary / Archival Stationery Palette
+        // Aged Vintage Diary Pages Palette
         primary: '#8B2635', // Wax-seal Burgundy
-        'on-primary': '#FFFDF8',
-        'primary-container': '#F4E1E3',
+        'on-primary': '#FAF3E6',
+        'primary-container': '#EED5D6',
         'on-primary-container': '#4A1019',
         'primary-hover': '#6E1D29',
-        secondary: '#7C5828', // Antique Brass / Sepia
-        'on-secondary': '#FFFDF8',
-        'secondary-container': '#F5EBD9',
-        'on-secondary-container': '#3E2A10',
-        surface: '#FAF6EE', // Warm Ivory Parchment
-        'surface-elevated': '#FFFDF8', // Crisp Cotton Stationery
-        'on-surface': '#1F1A16', // Deep Espresso Ink
-        'surface-container-low': '#F3ECE0', // Aged Linen
-        'surface-container': '#EAE0D0', // Warm Paper Shade
-        'surface-container-high': '#DDD0BC',
-        'on-surface-variant': '#574D43', // Warm Sepia Ink
-        outline: '#7A6F64',
-        'outline-variant': '#D9CEBC', // Ruled Paper Hairline
-        success: '#2C5E43', // Botanical Sage
-        'on-success': '#FFFDF8',
-        'success-container': '#E5F0E9',
-        'on-success-container': '#1A3B29',
+        secondary: '#754F21', // Antique Brass / Sepia
+        'on-secondary': '#FAF3E6',
+        'secondary-container': '#EBDCC3',
+        'on-secondary-container': '#3B260C',
+        surface: '#EFE4CE', // Aged Vintage Diary Page
+        'surface-elevated': '#F6EEDC', // Warm Antique Sheet
+        'on-surface': '#1C1510', // Deep Espresso Ink
+        'surface-container-low': '#E6D7BC', // Tea-Stained Parchment Band
+        'surface-container': '#DCCAB0', // Weathered Desk Paper
+        'surface-container-high': '#CEBA9B',
+        'on-surface-variant': '#4C3F33', // Warm Sepia Ink
+        outline: '#6E5E4E',
+        'outline-variant': '#C9B596', // Vintage Ruled Hairline
+        success: '#26533A', // Botanical Sage
+        'on-success': '#FAF3E6',
+        'success-container': '#DCE8DF',
+        'on-success-container': '#163523',
         error: '#9E2A2B',
-        'on-error': '#FFFDF8',
-        'error-container': '#FBE7E7',
+        'on-error': '#FAF3E6',
+        'error-container': '#F5D6D4',
         'on-error-container': '#5C1111',
       },
       borderRadius: {

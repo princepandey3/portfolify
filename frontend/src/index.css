@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    background-color: #EFE4CE;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(249, 241, 224, 0.55) 0%, rgba(214, 194, 162, 0.22) 100%);
+    background-attachment: fixed;
+  }
+}
+
 @layer utilities {
   /* Faint archival horizontal ruled lines for diary stationery cards */
   .diary-ruled {
@@ -9,14 +18,14 @@
       to bottom,
       transparent 0px,
       transparent 27px,
-      rgba(122, 111, 100, 0.11) 27px,
-      rgba(122, 111, 100, 0.11) 28px
+      rgba(110, 94, 78, 0.16) 27px,
+      rgba(110, 94, 78, 0.16) 28px
     );
   }
 
   /* Classic notebook red/sepia left margin accent */
   .diary-margin-rule {
-    border-left: 3px double rgba(139, 38, 53, 0.38);
+    border-left: 3px double rgba(139, 38, 53, 0.45);
   }
 }
 
