@@ -1,0 +1,880 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Check,
+  ChevronRight,
+  Code2,
+  Copy,
+  Database,
+  ExternalLink,
+  GraduationCap,
+  Layout,
+  Mail,
+  Menu,
+  Server,
+  ShieldCheck,
+  Star,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { GitHubIcon, LinkedInIcon } from '../components/SocialIcons';
+import { usePortfolio } from '../context/usePortfolio';
+import type { ProjectItem, SkillCategories } from '../types/portfolio';
+
+const SKILL_CATEGORY_META: Array<{
+  key: keyof SkillCategories;
+  label: string;
+  Icon: typeof Code2;
+}> = [
+  { key: 'programmingLanguages', label: 'Programming Languages', Icon: Code2 },
+  { key: 'frontend', label: 'Frontend', Icon: Layout },
+  { key: 'backend', label: 'Backend', Icon: Server },
+  { key: 'databases', label: 'Databases', Icon: Database },
+  { key: 'tools', label: 'Tools', Icon: Wrench },
+];
+
+export function PortfolioPage() {
+  const { portfolio } = usePortfolio();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [showBackBar, setShowBackBar] = useState(true);
+
+  useEffect(() => {
+    document.title = portfolio.role
+      ? `${portfolio.name} — ${portfolio.role}`
+      : `${portfolio.name} — Portfolio`;
+  }, [portfolio.name, portfolio.role]);
+
+  const hasAbout = Boolean(portfolio.summary && portfolio.summary.length > 0);
+  const hasExperience = Boolean(portfolio.experience && portfolio.experience.length > 0);
+  const hasEducation = Boolean(portfolio.education && portfolio.education.length > 0);
+  const skillGroups = SKILL_CATEGORY_META.filter(
+    ({ key }) => portfolio.skills?.[key] && portfolio.skills[key]!.length > 0,
+  );
+  const hasSkills = skillGroups.length > 0;
+  const hasProjects = Boolean(portfolio.projects && portfolio.projects.length > 0);
+  const hasCertifications = Boolean(portfolio.certifications && portfolio.certifications.length > 0);
+  const hasContact = Boolean(
+    portfolio.contact?.email || portfolio.contact?.githubUrl || portfolio.contact?.linkedinUrl,
+  );
+
+  const navItems = [
+    hasAbout ? { id: 'about', label: 'About' } : null,
+    hasExperience ? { id: 'experience', label: 'Experience' } : null,
+    hasEducation ? { id: 'education', label: 'Education' } : null,
+    hasSkills ? { id: 'skills', label: 'Skills' } : null,
+    hasProjects ? { id: 'projects', label: 'Projects' } : null,
+    hasContact ? { id: 'contact', label: 'Contact' } : null,
+  ].filter((item): item is { id: string; label: string } => item !== null);
+
+  const totalSkillsCount = skillGroups.reduce(
+    (sum, group) => sum + (portfolio.skills?.[group.key]?.length ?? 0),
+    0,
+  );
+
+  const brandName = portfolio.logoBrand ?? 'ALEX.DEV';
+  const brandParts = brandName.split('.');
+
+  const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    if (!portfolio.contact?.email) return;
+    try {
+      await navigator.clipboard.writeText(portfolio.contact.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
+  const renderCertificationIcon = (icon?: 'award' | 'shield' | 'star') => {
+    if (icon === 'shield') return <ShieldCheck className="w-5 h-5" aria-hidden="true" />;
+    if (icon === 'star') return <Star className="w-5 h-5" aria-hidden="true" />;
+    return <Award className="w-5 h-5" aria-hidden="true" />;
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
+      {/* 1. Sticky Navbar */}
+      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+        <div className="max-w-[1280px] mx-auto px-lg lg:px-xl h-16 flex items-center justify-between gap-md">
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection('top');
+            }}
+            className="flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded shrink-0"
+          >
+            <span className="font-title text-title-lg text-on-surface tracking-tight">
+              {brandParts.length > 1 ? (
+                <>
+                  {brandParts[0]}
+                  <span className="text-primary">.</span>
+                  {brandParts.slice(1).join('.')}
+                </>
+              ) : (
+                brandName
+              )}
+            </span>
+          </a>
+
+          {navItems.length > 0 && (
+            <nav aria-label="Portfolio navigation" className="hidden lg:flex items-center gap-xl">
+              {navItems.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(item.id);
+                  }}
+                  className="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          )}
+
+          <div className="flex items-center gap-sm shrink-0">
+            {hasContact && (
+              <a
+                href="#contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('contact');
+                }}
+                className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0"
+              >
+                <span>Let&apos;s Connect</span>
+              </a>
+            )}
+
+            {navItems.length > 0 && (
+              <button
+                type="button"
+                aria-label="Toggle navigation menu"
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {mobileMenuOpen ? (
+                  <X className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="w-5 h-5" aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen && navItems.length > 0 && (
+          <nav
+            aria-label="Mobile navigation"
+            className="lg:hidden border-t border-outline-variant bg-surface px-lg py-md flex flex-col gap-sm"
+          >
+            {navItems.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.id);
+                }}
+                className="font-label text-label-md text-on-surface-variant hover:text-primary py-xs"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      <main id="top" className="flex-1">
+        {/* 2. Hero (Split Layout) */}
+        <section className="py-2xl lg:py-section bg-surface surface-enter-anim">
+          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-center">
+              {/* Left: Typography & CTAs */}
+              <div className="lg:col-span-7 flex flex-col items-start gap-lg">
+                <div className="flex flex-col gap-xs">
+                  <span className="font-mono text-mono-sm text-primary tracking-wider">HELLO, I&apos;M</span>
+                  <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface">
+                    {portfolio.name}
+                  </h1>
+                  {portfolio.role && (
+                    <p className="font-headline text-headline-md text-on-surface-variant">{portfolio.role}</p>
+                  )}
+                </div>
+
+                {portfolio.tagline && (
+                  <p className="font-body text-body-lg text-on-surface-variant text-pretty max-w-xl">
+                    {portfolio.tagline}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-md pt-xs">
+                  {hasProjects && (
+                    <a
+                      href="#projects"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('projects');
+                      }}
+                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    >
+                      <span>View My Projects</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                  )}
+
+                  {hasContact && (
+                    <a
+                      href="#contact"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('contact');
+                      }}
+                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    >
+                      <span>Contact Me</span>
+                    </a>
+                  )}
+                </div>
+
+                {/* Social Links */}
+                {(portfolio.contact?.githubUrl || portfolio.contact?.linkedinUrl) && (
+                  <div className="flex items-center gap-sm pt-sm">
+                    {portfolio.contact?.githubUrl && (
+                      <a
+                        href={portfolio.contact.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${portfolio.name} on GitHub`}
+                        className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                      >
+                        <GitHubIcon className="w-4 h-4" />
+                      </a>
+                    )}
+                    {portfolio.contact?.linkedinUrl && (
+                      <a
+                        href={portfolio.contact.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${portfolio.name} on LinkedIn`}
+                        className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                      >
+                        <LinkedInIcon className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Right: Subtle Developer-Themed Visual */}
+              <div className="lg:col-span-5">
+                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-lg shadow-sm flex flex-col gap-md">
+                  <div className="flex items-center justify-between pb-sm border-b border-outline-variant">
+                    <div className="flex items-center gap-xs" aria-hidden="true">
+                      <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
+                    </div>
+                    <span className="font-mono text-mono-sm text-on-surface-variant">developer.profile.ts</span>
+                  </div>
+
+                  <div className="bg-surface border border-outline-variant rounded-md p-lg font-mono text-mono-sm text-on-surface flex flex-col gap-xs overflow-x-auto">
+                    <p className="text-on-surface-variant">
+                      <span className="text-primary">const</span> developer = {'{'}
+                    </p>
+                    <p className="pl-md">
+                      name: <span className="text-primary">&quot;{portfolio.name}&quot;</span>,
+                    </p>
+                    {portfolio.role && (
+                      <p className="pl-md">
+                        role: <span className="text-primary">&quot;{portfolio.role}&quot;</span>,
+                      </p>
+                    )}
+                    {portfolio.profileSnippet?.stack && portfolio.profileSnippet.stack.length > 0 && (
+                      <p className="pl-md">
+                        stack: [
+                        {portfolio.profileSnippet.stack.map((tech, index) => (
+                          <span key={tech}>
+                            <span className="text-primary">&quot;{tech}&quot;</span>
+                            {index < portfolio.profileSnippet!.stack!.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
+                        ],
+                      </p>
+                    )}
+                    {portfolio.profileSnippet?.focus && (
+                      <p className="pl-md">
+                        focus: <span className="text-primary">&quot;{portfolio.profileSnippet.focus}&quot;</span>,
+                      </p>
+                    )}
+                    {portfolio.profileSnippet?.openToOpportunities !== undefined && (
+                      <p className="pl-md">
+                        openToOpportunities:{' '}
+                        <span className="text-success">
+                          {portfolio.profileSnippet.openToOpportunities ? 'true' : 'false'}
+                        </span>
+                      </p>
+                    )}
+                    <p className="text-on-surface-variant">{'};'}</p>
+                  </div>
+
+                  {(portfolio.heroStats?.length || hasProjects || hasSkills) && (
+                    <div className="grid grid-cols-3 gap-sm">
+                      {portfolio.heroStats ? (
+                        portfolio.heroStats.map((stat) => (
+                          <div
+                            key={stat.label}
+                            className="p-sm rounded bg-surface border border-outline-variant text-center"
+                          >
+                            <p className="font-title text-title-md text-on-surface tabular-nums">{stat.value}</p>
+                            <p className="font-body text-body-sm text-on-surface-variant">{stat.label}</p>
+                          </div>
+                        ))
+                      ) : (
+                        <>
+                          <div className="p-sm rounded bg-surface border border-outline-variant text-center">
+                            <p className="font-title text-title-md text-on-surface tabular-nums">
+                              {portfolio.experience?.length ?? 0}
+                            </p>
+                            <p className="font-body text-body-sm text-on-surface-variant">Roles</p>
+                          </div>
+                          <div className="p-sm rounded bg-surface border border-outline-variant text-center">
+                            <p className="font-title text-title-md text-on-surface tabular-nums">
+                              {portfolio.projects?.length ?? 0}
+                            </p>
+                            <p className="font-body text-body-sm text-on-surface-variant">Projects</p>
+                          </div>
+                          <div className="p-sm rounded bg-surface border border-outline-variant text-center">
+                            <p className="font-title text-title-md text-on-surface tabular-nums">
+                              {totalSkillsCount}
+                            </p>
+                            <p className="font-body text-body-sm text-on-surface-variant">Skills</p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. About Me */}
+        {hasAbout && (
+          <section
+            id="about"
+            className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+          >
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+                <div className="lg:col-span-4 flex flex-col gap-xs">
+                  <span className="font-mono text-mono-sm text-primary">ABOUT ME</span>
+                  <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                    Engineering with clarity and craft
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 flex flex-col gap-md max-w-prose">
+                  {portfolio.summary!.map((paragraph, idx) => (
+                    <p
+                      key={idx}
+                      className={
+                        idx === 0
+                          ? 'font-body text-body-lg text-on-surface text-pretty'
+                          : 'font-body text-body-md text-on-surface-variant text-pretty'
+                      }
+                    >
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. Professional Experience (Vertical Timeline) */}
+        {hasExperience && (
+          <section id="experience" className="py-2xl lg:py-section bg-surface">
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-2xl">
+                <span className="font-mono text-mono-sm text-primary">EXPERIENCE</span>
+                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                  Professional Experience
+                </h2>
+              </div>
+
+              <div className="max-w-4xl relative pl-lg sm:pl-xl border-l-2 border-outline-variant flex flex-col gap-xl">
+                {portfolio.experience!.map((item, idx) => (
+                  <article
+                    key={item.id}
+                    className="relative bg-surface rounded-md border border-outline-variant p-lg sm:p-xl shadow-sm flex flex-col gap-md hover:border-primary/40 transition-colors duration-state-change ease-state-change"
+                  >
+                    <span
+                      className={`absolute -left-[25px] sm:-left-[33px] top-8 w-3.5 h-3.5 rounded-full border-2 border-surface ${
+                        idx === 0 ? 'bg-primary' : 'bg-outline-variant'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
+                      <div>
+                        <h3 className="font-title text-title-lg text-on-surface">{item.role}</h3>
+                        <p className="font-title text-title-md text-primary">{item.company}</p>
+                      </div>
+                      <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                        {item.duration}
+                      </span>
+                    </header>
+
+                    {item.responsibilities.length > 0 && (
+                      <ul className="flex flex-col gap-xs text-on-surface-variant">
+                        {item.responsibilities.map((resp, rIdx) => (
+                          <li key={rIdx} className="flex items-start gap-sm">
+                            <ChevronRight className="w-4 h-4 text-primary mt-1 shrink-0" aria-hidden="true" />
+                            <span className="font-body text-body-md">{resp}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 5. Education */}
+        {hasEducation && (
+          <section
+            id="education"
+            className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+          >
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-xl">
+                <span className="font-mono text-mono-sm text-primary">EDUCATION</span>
+                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">Education</h2>
+              </div>
+
+              <div className="max-w-4xl flex flex-col gap-lg">
+                {portfolio.education!.map((edu) => (
+                  <article
+                    key={edu.id}
+                    className="bg-surface rounded-md border border-outline-variant p-lg sm:p-xl shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-md"
+                  >
+                    <div className="flex items-start gap-md">
+                      <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                        <GraduationCap className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                      <div className="flex flex-col gap-xs">
+                        <h3 className="font-title text-title-lg text-on-surface">{edu.degree}</h3>
+                        <p className="font-title text-title-md text-on-surface-variant">{edu.institution}</p>
+                        {edu.details && (
+                          <p className="font-body text-body-md text-on-surface-variant pt-xs">{edu.details}</p>
+                        )}
+                      </div>
+                    </div>
+                    <span className="font-mono text-mono-sm text-primary tabular-nums shrink-0">{edu.duration}</span>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 6. Technical Skills */}
+        {hasSkills && (
+          <section id="skills" className="py-2xl lg:py-section bg-surface">
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-2xl">
+                <span className="font-mono text-mono-sm text-primary">SKILLS</span>
+                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                  Technical Skills
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+                {skillGroups.map(({ key, label, Icon }) => (
+                  <div
+                    key={key}
+                    className="bg-surface-container-low rounded-md border border-outline-variant p-lg flex flex-col gap-md"
+                  >
+                    <div className="flex items-center gap-sm">
+                      <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
+                      <h3 className="font-title text-title-md text-on-surface">{label}</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-xs">
+                      {portfolio.skills![key]!.map((skill) => (
+                        <span
+                          key={skill}
+                          className="px-md py-xs rounded-full bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-primary/50 transition-colors duration-state-change ease-state-change"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 7. Featured Projects */}
+        {hasProjects && (
+          <section
+            id="projects"
+            className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+          >
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-2xl">
+                <span className="font-mono text-mono-sm text-primary">PROJECTS</span>
+                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                  Featured Projects
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+                {portfolio.projects!.map((project) => (
+                  <article
+                    key={project.id}
+                    className="bg-surface rounded-md border border-outline-variant overflow-hidden shadow-sm flex flex-col justify-between hover:border-primary/40 transition-colors duration-state-change ease-state-change"
+                  >
+                    <div className="flex flex-col">
+                      {project.imageUrl && (
+                        <img
+                          src={project.imageUrl}
+                          alt={`${project.name} preview`}
+                          className="w-full h-52 object-cover border-b border-outline-variant"
+                        />
+                      )}
+                      <div className="p-lg flex flex-col gap-md">
+                        <h3 className="font-title text-title-lg text-on-surface">{project.name}</h3>
+                        <p className="font-body text-body-md text-on-surface-variant">{project.description}</p>
+                        {project.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-xs">
+                            {project.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-sm py-xs rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {(project.githubUrl || project.liveDemoUrl) && (
+                      <footer className="px-lg py-md border-t border-outline-variant flex items-center gap-md">
+                        {project.githubUrl && (
+                          <a
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-xs font-label text-label-md text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change"
+                          >
+                            <GitHubIcon className="w-4 h-4" />
+                            <span>GitHub</span>
+                          </a>
+                        )}
+                        {project.liveDemoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (project.liveDemoUrl!.startsWith('http')) {
+                                window.open(project.liveDemoUrl, '_blank', 'noopener,noreferrer');
+                              } else {
+                                setActiveDemoProject(project);
+                              }
+                            }}
+                            className="inline-flex items-center gap-xs font-label text-label-md text-primary hover:underline"
+                          >
+                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                            <span>Live Demo</span>
+                          </button>
+                        )}
+                      </footer>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 8. Certifications and Achievements */}
+        {hasCertifications && (
+          <section id="certifications" className="py-2xl lg:py-section bg-surface">
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-2xl">
+                <span className="font-mono text-mono-sm text-primary">CREDENTIALS</span>
+                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                  Certifications &amp; Achievements
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+                {portfolio.certifications!.map((cert) => (
+                  <article
+                    key={cert.id}
+                    className="bg-surface-container-low rounded-md border border-outline-variant p-lg flex items-start gap-md"
+                  >
+                    <span className="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                      {renderCertificationIcon(cert.icon)}
+                    </span>
+                    <div className="flex flex-col gap-xs">
+                      <h3 className="font-title text-title-md text-on-surface">{cert.title}</h3>
+                      <p className="font-body text-body-sm text-on-surface-variant">{cert.issuer}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 9. Contact */}
+        {hasContact && (
+          <section
+            id="contact"
+            className="py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant"
+          >
+            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+              <div className="max-w-3xl mx-auto bg-surface rounded-lg border border-outline-variant p-xl lg:p-2xl shadow-sm text-center flex flex-col items-center gap-lg">
+                <div className="flex flex-col gap-xs">
+                  <span className="font-mono text-mono-sm text-primary">CONTACT</span>
+                  <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+                    Let&apos;s Work Together
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant max-w-lg mx-auto">
+                    Have an engineering role, technical collaboration, or product idea in mind? Reach out directly.
+                  </p>
+                </div>
+
+                {portfolio.contact?.email && (
+                  <div className="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-container-low border border-outline-variant">
+                    <span className="font-mono text-mono-sm text-on-surface">{portfolio.contact.email}</span>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      aria-label="Copy email address"
+                      className="inline-flex items-center gap-xs text-primary font-label text-label-sm hover:underline"
+                    >
+                      {copiedEmail ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                          <span className="text-success">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-md">
+                  {portfolio.contact?.email && (
+                    <a
+                      href={`mailto:${portfolio.contact.email}`}
+                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    >
+                      <Mail className="w-4 h-4" aria-hidden="true" />
+                      <span>Send Email</span>
+                    </a>
+                  )}
+
+                  {portfolio.contact?.linkedinUrl && (
+                    <a
+                      href={portfolio.contact.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                    >
+                      <LinkedInIcon className="w-4 h-4" />
+                      <span>LinkedIn</span>
+                    </a>
+                  )}
+
+                  {portfolio.contact?.githubUrl && (
+                    <a
+                      href={portfolio.contact.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                    >
+                      <GitHubIcon className="w-4 h-4" />
+                      <span>GitHub</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* 10. Footer */}
+      <footer className="bg-surface border-t border-outline-variant py-xl">
+        <div className="max-w-[1280px] mx-auto px-lg lg:px-xl flex flex-col sm:flex-row items-center justify-between gap-md">
+          <div className="flex items-center gap-sm">
+            <span className="font-title text-title-md text-on-surface">{portfolio.name}</span>
+            <span className="font-body text-body-sm text-on-surface-variant">
+              © 2026 {portfolio.name}. All rights reserved.
+            </span>
+          </div>
+          <div className="flex items-center gap-lg">
+            {portfolio.contact?.githubUrl && (
+              <a
+                href={portfolio.contact.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-body text-body-sm text-on-surface-variant hover:text-primary"
+              >
+                GitHub
+              </a>
+            )}
+            {portfolio.contact?.linkedinUrl && (
+              <a
+                href={portfolio.contact.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-body text-body-sm text-on-surface-variant hover:text-primary"
+              >
+                LinkedIn
+              </a>
+            )}
+            {portfolio.contact?.email && (
+              <a
+                href={`mailto:${portfolio.contact.email}`}
+                className="font-body text-body-sm text-on-surface-variant hover:text-primary"
+              >
+                Email
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* Discreet Floating Switcher back to Portfolify Preview / Home */}
+      {showBackBar && (
+        <div className="fixed bottom-md right-md z-40 flex items-center gap-xs bg-surface border border-outline-variant rounded-full px-md py-xs shadow-md">
+          <Link
+            to="/preview"
+            className="inline-flex items-center gap-xs font-label text-label-sm text-primary hover:underline"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Portfolify Preview</span>
+          </Link>
+          <span className="text-outline-variant" aria-hidden="true">
+            ·
+          </span>
+          <Link
+            to="/"
+            className="font-label text-label-sm text-on-surface-variant hover:text-on-surface"
+          >
+            Upload Resume
+          </Link>
+          <button
+            type="button"
+            aria-label="Dismiss navigation pill"
+            onClick={() => setShowBackBar(false)}
+            className="ml-xs text-outline hover:text-on-surface"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Project Live Demo Modal */}
+      {activeDemoProject && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="demo-modal-title"
+          className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-md"
+          onClick={() => setActiveDemoProject(null)}
+        >
+          <div
+            className="w-full max-w-2xl bg-surface rounded-lg border border-outline-variant shadow-lg overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">
+              <div>
+                <h3 id="demo-modal-title" className="font-title text-title-lg text-on-surface">
+                  {activeDemoProject.name} — Interactive Preview
+                </h3>
+                <p className="font-mono text-mono-sm text-on-surface-variant">
+                  {activeDemoProject.tags.join(' · ')}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close live demo preview"
+                onClick={() => setActiveDemoProject(null)}
+                className="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </header>
+
+            {activeDemoProject.imageUrl && (
+              <img
+                src={activeDemoProject.imageUrl}
+                alt={`${activeDemoProject.name} live demo`}
+                className="w-full max-h-80 object-cover border-b border-outline-variant"
+              />
+            )}
+
+            <div className="p-lg flex flex-col gap-md">
+              <p className="font-body text-body-md text-on-surface-variant">
+                {activeDemoProject.demoNotes ?? activeDemoProject.description}
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-sm pt-sm border-t border-outline-variant">
+                {activeDemoProject.githubUrl && (
+                  <a
+                    href={activeDemoProject.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-xs px-lg py-sm rounded border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container-low"
+                  >
+                    <GitHubIcon className="w-4 h-4" />
+                    <span>View Source on GitHub</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveDemoProject(null)}
+                  className="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover"
+                >
+                  <span>Close Preview</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
