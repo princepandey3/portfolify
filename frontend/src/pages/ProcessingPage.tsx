@@ -69,12 +69,12 @@ export function ProcessingPage() {
   const fileSize = pendingFileMeta?.sizeLabel ?? portfolio.sourceFile?.sizeLabel ?? '1.8 MB';
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-container-low text-on-surface">
+    <div className="min-h-screen flex flex-col bg-surface-container-low text-on-surface overflow-x-hidden">
       <PortfolifyHeader variant="minimal" />
 
-      <main className="flex-1 flex items-center justify-center px-md py-xl lg:py-2xl">
+      <main className="flex-1 flex items-center justify-center px-md py-lg sm:py-xl lg:py-2xl">
         <div className="w-full max-w-2xl">
-          <article className="bg-surface rounded-lg border border-outline-variant p-lg sm:p-2xl shadow-sm flex flex-col gap-xl surface-enter-anim">
+          <article className="bg-surface rounded-lg border border-outline-variant p-md sm:p-2xl shadow-sm flex flex-col gap-lg sm:gap-xl surface-enter-anim">
             {/* Top Sparkle & Heading */}
             <header className="flex flex-col items-center text-center gap-md">
               <div className="relative flex items-center justify-center">
@@ -194,13 +194,15 @@ export function ProcessingPage() {
                       return (
                         <div
                           key={label}
-                          className="p-md rounded bg-surface-container-low border border-outline-variant flex items-center justify-between gap-md"
+                          className="p-sm sm:p-md rounded bg-surface-container-low border border-outline-variant flex items-center justify-between gap-sm sm:gap-md"
                         >
-                          <div className="flex items-center gap-md min-w-0">
-                            <span className="w-8 h-8 rounded-full bg-success text-on-success flex items-center justify-center shrink-0 step-check-anim">
+                          <div className="flex items-center gap-sm sm:gap-md min-w-0">
+                            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-success text-on-success flex items-center justify-center shrink-0 step-check-anim">
                               <Check className="w-4 h-4" aria-hidden="true" />
                             </span>
-                            <span className="font-label text-label-lg text-on-surface">{label}</span>
+                            <span className="font-label text-label-md sm:text-label-lg text-on-surface truncate">
+                              {label}
+                            </span>
                           </div>
                           <span className="font-label text-label-sm text-success shrink-0">Completed</span>
                         </div>
@@ -211,13 +213,15 @@ export function ProcessingPage() {
                       return (
                         <div
                           key={label}
-                          className="p-md rounded bg-secondary-container border border-primary/40 flex items-center justify-between gap-md"
+                          className="p-sm sm:p-md rounded bg-secondary-container border border-primary/40 flex items-center justify-between gap-sm sm:gap-md"
                         >
-                          <div className="flex items-center gap-md min-w-0">
-                            <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                          <div className="flex items-center gap-sm sm:gap-md min-w-0">
+                            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
                               <Loader2 className="w-4 h-4 step-spinner-anim" aria-hidden="true" />
                             </span>
-                            <span className="font-label text-label-lg text-on-surface">{label}</span>
+                            <span className="font-label text-label-md sm:text-label-lg text-on-surface truncate">
+                              {label}
+                            </span>
                           </div>
                           <span className="font-label text-label-sm text-primary shrink-0">In progress</span>
                         </div>
@@ -227,13 +231,15 @@ export function ProcessingPage() {
                     return (
                       <div
                         key={label}
-                        className="p-md rounded bg-surface border border-outline-variant flex items-center justify-between gap-md"
+                        className="p-sm sm:p-md rounded bg-surface border border-outline-variant flex items-center justify-between gap-sm sm:gap-md"
                       >
-                        <div className="flex items-center gap-md min-w-0">
-                          <span className="w-8 h-8 rounded-full bg-surface-container text-outline flex items-center justify-center shrink-0">
+                        <div className="flex items-center gap-sm sm:gap-md min-w-0">
+                          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-container text-outline flex items-center justify-center shrink-0">
                             <span className="font-mono text-mono-sm tabular-nums">{idx + 1}</span>
                           </span>
-                          <span className="font-label text-label-lg text-on-surface-variant">{label}</span>
+                          <span className="font-label text-label-md sm:text-label-lg text-on-surface-variant truncate">
+                            {label}
+                          </span>
                         </div>
                         <span className="font-label text-label-sm text-outline shrink-0">Pending</span>
                       </div>

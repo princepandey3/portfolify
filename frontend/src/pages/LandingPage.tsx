@@ -88,29 +88,29 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface overflow-x-hidden">
       <PortfolifyHeader variant="landing" onGetStarted={scrollToUpload} />
 
       <main className="flex-1">
         {/* Hero */}
-        <section id="home" className="pt-2xl pb-2xl lg:pt-3xl lg:pb-3xl bg-surface">
-          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-center">
-              <div className="lg:col-span-6 flex flex-col items-start gap-lg">
+        <section id="home" className="py-xl sm:py-2xl lg:py-3xl bg-surface">
+          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
+              <div className="lg:col-span-6 min-w-0 flex flex-col items-start gap-md sm:gap-lg">
                 <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
                   Your Resume Deserves <span className="text-primary">More Than a PDF</span>.
                 </h1>
 
-                <p className="font-body text-body-lg text-on-surface-variant text-pretty max-w-xl">
+                <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant text-pretty max-w-xl">
                   Transform your resume into a stunning professional portfolio website in seconds. Just upload your
                   resume and let AI do the rest.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-md pt-xs">
+                <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-sm sm:gap-md pt-xs">
                   <button
                     type="button"
                     onClick={scrollToUpload}
-                    className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
                     <span>Generate My Portfolio</span>
@@ -118,7 +118,7 @@ export function LandingPage() {
 
                   <a
                     href="#how-it-works"
-                    className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                   >
                     <span>See How It Works</span>
                     <ArrowDown className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
@@ -127,8 +127,8 @@ export function LandingPage() {
               </div>
 
               {/* Resume-to-Portfolio Illustration */}
-              <div className="lg:col-span-6">
-                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div className="lg:col-span-6 min-w-0">
+                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-md sm:p-lg shadow-sm flex flex-col gap-md">
                   <div className="grid grid-cols-1 sm:grid-cols-11 gap-md items-center">
                     {/* Source PDF Resume Card */}
                     <div className="sm:col-span-5 bg-surface border border-outline-variant rounded-md p-md flex flex-col gap-sm">
@@ -205,9 +205,9 @@ export function LandingPage() {
         <section
           id="resume-upload"
           ref={uploadSectionRef}
-          className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+          className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
         >
-          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-3xl mx-auto">
               <div
                 onDragOver={(e) => {
@@ -216,7 +216,7 @@ export function LandingPage() {
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`bg-secondary-container border-2 border-dashed rounded-lg p-xl lg:p-3xl text-center flex flex-col items-center gap-lg transition-colors duration-state-change ease-state-change ${
+                className={`bg-secondary-container border-2 border-dashed rounded-lg p-lg sm:p-xl lg:p-3xl text-center flex flex-col items-center gap-md sm:gap-lg transition-colors duration-state-change ease-state-change ${
                   isDragging ? 'border-primary bg-primary-container/40' : 'border-primary/40'
                 }`}
               >
@@ -230,11 +230,11 @@ export function LandingPage() {
                 </div>
 
                 <div className="flex flex-col items-center gap-md w-full max-w-md">
-                  <div className="flex flex-wrap items-center justify-center gap-sm">
+                  <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-sm">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <FolderOpen className="w-4 h-4" aria-hidden="true" />
                       <span>Browse Files</span>
@@ -243,7 +243,7 @@ export function LandingPage() {
                     <button
                       type="button"
                       onClick={handleTrySample}
-                      className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
                       <span>Try Sample (Alex Sharma)</span>
@@ -308,8 +308,8 @@ export function LandingPage() {
         </section>
 
         {/* How It Works */}
-        <section id="how-it-works" className="py-section bg-surface">
-          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+        <section id="how-it-works" className="py-2xl lg:py-section bg-surface">
+          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm mb-2xl">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 How It Works
@@ -361,8 +361,8 @@ export function LandingPage() {
         </section>
 
         {/* Features */}
-        <section id="features" className="py-section bg-surface-container-low border-t border-outline-variant">
-          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+        <section id="features" className="py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant">
+          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm mb-2xl">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 Everything you need to stand out
@@ -427,8 +427,8 @@ export function LandingPage() {
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="py-section bg-surface border-t border-outline-variant">
-          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+        <section id="pricing" className="py-2xl lg:py-section bg-surface border-t border-outline-variant">
+          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm mb-2xl">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 Simple, transparent pricing
@@ -539,8 +539,8 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-surface border-t border-outline-variant py-2xl">
-        <div className="max-w-[1280px] mx-auto px-lg lg:px-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
+      <footer className="bg-surface border-t border-outline-variant py-xl sm:py-2xl">
+        <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
           <div className="flex flex-col gap-sm max-w-md">
             <div className="flex items-center gap-sm">
               <span className="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center">

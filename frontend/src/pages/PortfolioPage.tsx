@@ -112,19 +112,19 @@ export function PortfolioPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-x-hidden">
       {/* 1. Sticky Navbar */}
       <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-lg lg:px-xl h-16 flex items-center justify-between gap-md">
+        <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl h-16 flex items-center justify-between gap-sm sm:gap-md">
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
               scrollToSection('top');
             }}
-            className="flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded shrink-0"
+            className="flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded min-w-0"
           >
-            <span className="font-title text-title-lg text-on-surface tracking-tight">
+            <span className="font-title text-title-md sm:text-title-lg text-on-surface tracking-tight truncate">
               {brandParts.length > 1 ? (
                 <>
                   {brandParts[0]}
@@ -155,7 +155,7 @@ export function PortfolioPage() {
             </nav>
           )}
 
-          <div className="flex items-center gap-sm shrink-0">
+          <div className="flex items-center gap-xs sm:gap-sm shrink-0">
             {hasContact && (
               <a
                 href="#contact"
@@ -163,7 +163,7 @@ export function PortfolioPage() {
                   e.preventDefault();
                   scrollToSection('contact');
                 }}
-                className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0"
+                className="inline-flex items-center justify-center gap-sm px-md sm:px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md sm:text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap"
               >
                 <span>Let&apos;s Connect</span>
               </a>
@@ -191,7 +191,7 @@ export function PortfolioPage() {
         {mobileMenuOpen && navItems.length > 0 && (
           <nav
             aria-label="Mobile navigation"
-            className="lg:hidden border-t border-outline-variant bg-surface px-lg py-md flex flex-col gap-sm"
+            className="lg:hidden border-t border-outline-variant bg-surface px-md sm:px-lg py-md flex flex-col gap-sm"
           >
             {navItems.map((item) => (
               <a
@@ -212,28 +212,30 @@ export function PortfolioPage() {
 
       <main id="top" className="flex-1">
         {/* 2. Hero (Split Layout) */}
-        <section className="py-2xl lg:py-section bg-surface surface-enter-anim">
-          <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-center">
+        <section className="py-xl sm:py-2xl lg:py-section bg-surface surface-enter-anim">
+          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
               {/* Left: Typography & CTAs */}
-              <div className="lg:col-span-7 flex flex-col items-start gap-lg">
-                <div className="flex flex-col gap-xs">
+              <div className="lg:col-span-7 min-w-0 flex flex-col items-start gap-md sm:gap-lg">
+                <div className="flex flex-col gap-xs max-w-full">
                   <span className="font-mono text-mono-sm text-primary tracking-wider">HELLO, I&apos;M</span>
-                  <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface">
+                  <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface break-words">
                     {portfolio.name}
                   </h1>
                   {portfolio.role && (
-                    <p className="font-headline text-headline-md text-on-surface-variant">{portfolio.role}</p>
+                    <p className="font-headline text-title-lg sm:text-headline-md text-on-surface-variant break-words">
+                      {portfolio.role}
+                    </p>
                   )}
                 </div>
 
                 {portfolio.tagline && (
-                  <p className="font-body text-body-lg text-on-surface-variant text-pretty max-w-xl">
+                  <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant text-pretty max-w-xl">
                     {portfolio.tagline}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-md pt-xs">
+                <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-sm sm:gap-md pt-xs">
                   {hasProjects && (
                     <a
                       href="#projects"
@@ -241,7 +243,7 @@ export function PortfolioPage() {
                         e.preventDefault();
                         scrollToSection('projects');
                       }}
-                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <span>View My Projects</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -255,7 +257,7 @@ export function PortfolioPage() {
                         e.preventDefault();
                         scrollToSection('contact');
                       }}
-                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <span>Contact Me</span>
                     </a>
@@ -292,8 +294,8 @@ export function PortfolioPage() {
               </div>
 
               {/* Right: Subtle Developer-Themed Visual */}
-              <div className="lg:col-span-5">
-                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div className="lg:col-span-5 min-w-0">
+                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-md sm:p-lg shadow-sm flex flex-col gap-md">
                   <div className="flex items-center justify-between pb-sm border-b border-outline-variant">
                     <div className="flex items-center gap-xs" aria-hidden="true">
                       <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
@@ -303,7 +305,7 @@ export function PortfolioPage() {
                     <span className="font-mono text-mono-sm text-on-surface-variant">developer.profile.ts</span>
                   </div>
 
-                  <div className="bg-surface border border-outline-variant rounded-md p-lg font-mono text-mono-sm text-on-surface flex flex-col gap-xs overflow-x-auto">
+                  <div className="bg-surface border border-outline-variant rounded-md p-md sm:p-lg font-mono text-mono-sm text-on-surface flex flex-col gap-xs overflow-x-auto whitespace-pre-wrap break-words">
                     <p className="text-on-surface-variant">
                       <span className="text-primary">const</span> developer = {'{'}
                     </p>
@@ -389,17 +391,17 @@ export function PortfolioPage() {
         {hasAbout && (
           <section
             id="about"
-            className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
           >
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-                <div className="lg:col-span-4 flex flex-col gap-xs">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg lg:gap-xl items-start">
+                <div className="lg:col-span-4 min-w-0 flex flex-col gap-xs">
                   <span className="font-mono text-mono-sm text-primary">ABOUT ME</span>
                   <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                     Engineering with clarity and craft
                   </h2>
                 </div>
-                <div className="lg:col-span-8 flex flex-col gap-md max-w-prose">
+                <div className="lg:col-span-8 min-w-0 flex flex-col gap-md max-w-prose">
                   {portfolio.summary!.map((paragraph, idx) => (
                     <p
                       key={idx}
@@ -420,43 +422,43 @@ export function PortfolioPage() {
 
         {/* 4. Professional Experience (Vertical Timeline) */}
         {hasExperience && (
-          <section id="experience" className="py-2xl lg:py-section bg-surface">
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-2xl">
+          <section id="experience" className="py-xl sm:py-2xl lg:py-section bg-surface">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
                 <span className="font-mono text-mono-sm text-primary">EXPERIENCE</span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Professional Experience
                 </h2>
               </div>
 
-              <div className="max-w-4xl relative pl-lg sm:pl-xl border-l-2 border-outline-variant flex flex-col gap-xl">
+              <div className="max-w-4xl relative pl-md sm:pl-xl ml-xs sm:ml-0 border-l-2 border-outline-variant flex flex-col gap-lg sm:gap-xl">
                 {portfolio.experience!.map((item, idx) => (
                   <article
                     key={item.id}
-                    className="relative bg-surface rounded-md border border-outline-variant p-lg sm:p-xl shadow-sm flex flex-col gap-md hover:border-primary/40 transition-colors duration-state-change ease-state-change"
+                    className="relative bg-surface rounded-md border border-outline-variant p-md sm:p-xl shadow-sm flex flex-col gap-md hover:border-primary/40 transition-colors duration-state-change ease-state-change min-w-0"
                   >
                     <span
-                      className={`absolute -left-[25px] sm:-left-[33px] top-8 w-3.5 h-3.5 rounded-full border-2 border-surface ${
+                      className={`absolute -left-[24px] sm:-left-[40px] top-7 sm:top-8 w-3.5 h-3.5 rounded-full border-2 border-surface ${
                         idx === 0 ? 'bg-primary' : 'bg-outline-variant'
                       }`}
                       aria-hidden="true"
                     />
                     <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
-                      <div>
-                        <h3 className="font-title text-title-lg text-on-surface">{item.role}</h3>
-                        <p className="font-title text-title-md text-primary">{item.company}</p>
+                      <div className="min-w-0">
+                        <h3 className="font-title text-title-lg text-on-surface break-words">{item.role}</h3>
+                        <p className="font-title text-title-md text-primary break-words">{item.company}</p>
                       </div>
-                      <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                      <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">
                         {item.duration}
                       </span>
                     </header>
 
                     {item.responsibilities.length > 0 && (
-                      <ul className="flex flex-col gap-xs text-on-surface-variant">
+                      <ul className="flex flex-col gap-sm text-on-surface-variant">
                         {item.responsibilities.map((resp, rIdx) => (
-                          <li key={rIdx} className="flex items-start gap-sm">
+                          <li key={rIdx} className="flex items-start gap-sm min-w-0">
                             <ChevronRight className="w-4 h-4 text-primary mt-1 shrink-0" aria-hidden="true" />
-                            <span className="font-body text-body-md">{resp}</span>
+                            <span className="font-body text-body-md break-words min-w-0">{resp}</span>
                           </li>
                         ))}
                       </ul>
@@ -472,9 +474,9 @@ export function PortfolioPage() {
         {hasEducation && (
           <section
             id="education"
-            className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
           >
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="flex flex-col gap-xs mb-xl">
                 <span className="font-mono text-mono-sm text-primary">EDUCATION</span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">Education</h2>
@@ -484,21 +486,29 @@ export function PortfolioPage() {
                 {portfolio.education!.map((edu) => (
                   <article
                     key={edu.id}
-                    className="bg-surface rounded-md border border-outline-variant p-lg sm:p-xl shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-md"
+                    className="bg-surface rounded-md border border-outline-variant p-md sm:p-xl shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-md"
                   >
-                    <div className="flex items-start gap-md">
-                      <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                    <div className="flex items-start gap-md min-w-0">
+                      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                         <GraduationCap className="w-5 h-5" aria-hidden="true" />
                       </span>
-                      <div className="flex flex-col gap-xs">
-                        <h3 className="font-title text-title-lg text-on-surface">{edu.degree}</h3>
-                        <p className="font-title text-title-md text-on-surface-variant">{edu.institution}</p>
+                      <div className="flex flex-col gap-xs min-w-0">
+                        <h3 className="font-title text-title-md sm:text-title-lg text-on-surface break-words">
+                          {edu.degree}
+                        </h3>
+                        <p className="font-title text-body-md sm:text-title-md text-on-surface-variant break-words">
+                          {edu.institution}
+                        </p>
                         {edu.details && (
-                          <p className="font-body text-body-md text-on-surface-variant pt-xs">{edu.details}</p>
+                          <p className="font-body text-body-md text-on-surface-variant pt-xs break-words">
+                            {edu.details}
+                          </p>
                         )}
                       </div>
                     </div>
-                    <span className="font-mono text-mono-sm text-primary tabular-nums shrink-0">{edu.duration}</span>
+                    <span className="font-mono text-mono-sm text-primary tabular-nums shrink-0 self-start sm:self-auto pl-14 sm:pl-0">
+                      {edu.duration}
+                    </span>
                   </article>
                 ))}
               </div>
@@ -508,9 +518,9 @@ export function PortfolioPage() {
 
         {/* 6. Technical Skills */}
         {hasSkills && (
-          <section id="skills" className="py-2xl lg:py-section bg-surface">
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-2xl">
+          <section id="skills" className="py-xl sm:py-2xl lg:py-section bg-surface">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
                 <span className="font-mono text-mono-sm text-primary">SKILLS</span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Technical Skills
@@ -548,10 +558,10 @@ export function PortfolioPage() {
         {hasProjects && (
           <section
             id="projects"
-            className="py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
+            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
           >
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-2xl">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
                 <span className="font-mono text-mono-sm text-primary">PROJECTS</span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Featured Projects
@@ -562,19 +572,21 @@ export function PortfolioPage() {
                 {portfolio.projects!.map((project) => (
                   <article
                     key={project.id}
-                    className="bg-surface rounded-md border border-outline-variant overflow-hidden shadow-sm flex flex-col justify-between hover:border-primary/40 transition-colors duration-state-change ease-state-change"
+                    className="bg-surface rounded-md border border-outline-variant overflow-hidden shadow-sm flex flex-col justify-between hover:border-primary/40 transition-colors duration-state-change ease-state-change min-w-0"
                   >
-                    <div className="flex flex-col">
+                    <div className="flex flex-col min-w-0">
                       {project.imageUrl && (
                         <img
                           src={project.imageUrl}
                           alt={`${project.name} preview`}
-                          className="w-full h-52 object-cover border-b border-outline-variant"
+                          className="w-full h-44 sm:h-52 object-cover border-b border-outline-variant"
                         />
                       )}
-                      <div className="p-lg flex flex-col gap-md">
-                        <h3 className="font-title text-title-lg text-on-surface">{project.name}</h3>
-                        <p className="font-body text-body-md text-on-surface-variant">{project.description}</p>
+                      <div className="p-md sm:p-lg flex flex-col gap-md min-w-0">
+                        <h3 className="font-title text-title-lg text-on-surface break-words">{project.name}</h3>
+                        <p className="font-body text-body-md text-on-surface-variant break-words">
+                          {project.description}
+                        </p>
                         {project.tags.length > 0 && (
                           <div className="flex flex-wrap gap-xs">
                             {project.tags.map((tag) => (
@@ -630,27 +642,27 @@ export function PortfolioPage() {
 
         {/* 8. Certifications and Achievements */}
         {hasCertifications && (
-          <section id="certifications" className="py-2xl lg:py-section bg-surface">
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-2xl">
+          <section id="certifications" className="py-xl sm:py-2xl lg:py-section bg-surface">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
                 <span className="font-mono text-mono-sm text-primary">CREDENTIALS</span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Certifications &amp; Achievements
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-md sm:gap-lg items-stretch">
                 {portfolio.certifications!.map((cert) => (
                   <article
                     key={cert.id}
-                    className="bg-surface-container-low rounded-md border border-outline-variant p-lg flex items-start gap-md"
+                    className="bg-surface-container-low rounded-md border border-outline-variant p-md sm:p-lg flex items-start gap-md min-w-0"
                   >
                     <span className="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                       {renderCertificationIcon(cert.icon)}
                     </span>
-                    <div className="flex flex-col gap-xs">
-                      <h3 className="font-title text-title-md text-on-surface">{cert.title}</h3>
-                      <p className="font-body text-body-sm text-on-surface-variant">{cert.issuer}</p>
+                    <div className="flex flex-col gap-xs min-w-0">
+                      <h3 className="font-title text-title-md text-on-surface break-words">{cert.title}</h3>
+                      <p className="font-body text-body-sm text-on-surface-variant break-words">{cert.issuer}</p>
                     </div>
                   </article>
                 ))}
@@ -663,10 +675,10 @@ export function PortfolioPage() {
         {hasContact && (
           <section
             id="contact"
-            className="py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant"
+            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant"
           >
-            <div className="max-w-[1280px] mx-auto px-lg lg:px-xl">
-              <div className="max-w-3xl mx-auto bg-surface rounded-lg border border-outline-variant p-xl lg:p-2xl shadow-sm text-center flex flex-col items-center gap-lg">
+            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
+              <div className="max-w-3xl mx-auto bg-surface rounded-lg border border-outline-variant p-lg sm:p-xl lg:p-2xl shadow-sm text-center flex flex-col items-center gap-lg">
                 <div className="flex flex-col gap-xs">
                   <span className="font-mono text-mono-sm text-primary">CONTACT</span>
                   <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
@@ -678,13 +690,13 @@ export function PortfolioPage() {
                 </div>
 
                 {portfolio.contact?.email && (
-                  <div className="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-container-low border border-outline-variant">
-                    <span className="font-mono text-mono-sm text-on-surface">{portfolio.contact.email}</span>
+                  <div className="max-w-full inline-flex flex-wrap items-center justify-center gap-sm px-md py-xs rounded-full bg-surface-container-low border border-outline-variant">
+                    <span className="font-mono text-mono-sm text-on-surface break-all">{portfolio.contact.email}</span>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
                       aria-label="Copy email address"
-                      className="inline-flex items-center gap-xs text-primary font-label text-label-sm hover:underline"
+                      className="inline-flex items-center gap-xs text-primary font-label text-label-sm hover:underline shrink-0"
                     >
                       {copiedEmail ? (
                         <>
@@ -701,11 +713,11 @@ export function PortfolioPage() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-center gap-md">
+                <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-sm sm:gap-md">
                   {portfolio.contact?.email && (
                     <a
                       href={`mailto:${portfolio.contact.email}`}
-                      className="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
                       <span>Send Email</span>
@@ -717,7 +729,7 @@ export function PortfolioPage() {
                       href={portfolio.contact.linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
                     >
                       <LinkedInIcon className="w-4 h-4" />
                       <span>LinkedIn</span>
@@ -729,7 +741,7 @@ export function PortfolioPage() {
                       href={portfolio.contact.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
                     >
                       <GitHubIcon className="w-4 h-4" />
                       <span>GitHub</span>
@@ -743,15 +755,19 @@ export function PortfolioPage() {
       </main>
 
       {/* 10. Footer */}
-      <footer className="bg-surface border-t border-outline-variant py-xl">
-        <div className="max-w-[1280px] mx-auto px-lg lg:px-xl flex flex-col sm:flex-row items-center justify-between gap-md">
-          <div className="flex items-center gap-sm">
+      <footer
+        className={`bg-surface border-t border-outline-variant pt-xl ${
+          showBackBar ? 'pb-20 sm:pb-xl' : 'pb-xl'
+        }`}
+      >
+        <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl flex flex-col sm:flex-row items-center justify-between gap-md text-center sm:text-left">
+          <div className="flex flex-col sm:flex-row items-center gap-xs sm:gap-sm">
             <span className="font-title text-title-md text-on-surface">{portfolio.name}</span>
             <span className="font-body text-body-sm text-on-surface-variant">
               © 2026 {portfolio.name}. All rights reserved.
             </span>
           </div>
-          <div className="flex items-center gap-lg">
+          <div className="flex items-center justify-center gap-lg">
             {portfolio.contact?.githubUrl && (
               <a
                 href={portfolio.contact.githubUrl}
@@ -786,28 +802,30 @@ export function PortfolioPage() {
 
       {/* Discreet Floating Switcher back to Portfolify Preview / Home */}
       {showBackBar && (
-        <div className="fixed bottom-md right-md z-40 flex items-center gap-xs bg-surface border border-outline-variant rounded-full px-md py-xs shadow-md">
-          <Link
-            to="/preview"
-            className="inline-flex items-center gap-xs font-label text-label-sm text-primary hover:underline"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Portfolify Preview</span>
-          </Link>
-          <span className="text-outline-variant" aria-hidden="true">
-            ·
-          </span>
-          <Link
-            to="/"
-            className="font-label text-label-sm text-on-surface-variant hover:text-on-surface"
-          >
-            Upload Resume
-          </Link>
+        <div className="fixed bottom-sm sm:bottom-md left-md right-md sm:left-auto sm:right-md z-40 flex items-center justify-between sm:justify-start gap-xs bg-surface border border-outline-variant rounded-full px-md py-xs shadow-md">
+          <div className="flex items-center gap-xs min-w-0">
+            <Link
+              to="/preview"
+              className="inline-flex items-center gap-xs font-label text-label-sm text-primary hover:underline truncate"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Portfolify Preview</span>
+            </Link>
+            <span className="text-outline-variant shrink-0" aria-hidden="true">
+              ·
+            </span>
+            <Link
+              to="/"
+              className="font-label text-label-sm text-on-surface-variant hover:text-on-surface whitespace-nowrap"
+            >
+              Upload Resume
+            </Link>
+          </div>
           <button
             type="button"
             aria-label="Dismiss navigation pill"
             onClick={() => setShowBackBar(false)}
-            className="ml-xs text-outline hover:text-on-surface"
+            className="ml-xs text-outline hover:text-on-surface shrink-0"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -824,7 +842,7 @@ export function PortfolioPage() {
           onClick={() => setActiveDemoProject(null)}
         >
           <div
-            className="w-full max-w-2xl bg-surface rounded-lg border border-outline-variant shadow-lg overflow-hidden flex flex-col"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface rounded-lg border border-outline-variant shadow-lg flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <header className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">

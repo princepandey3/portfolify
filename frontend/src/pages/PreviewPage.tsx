@@ -46,30 +46,32 @@ export function PreviewPage() {
   const githubDisplay = portfolio.contact?.githubUrl?.replace(/^https?:\/\//, '') ?? 'github.com/alexsharma';
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-container-low text-on-surface">
+    <div className="min-h-screen flex flex-col bg-surface-container-low text-on-surface overflow-x-hidden">
       <PortfolifyHeader variant="preview" />
 
-      <main className="flex-1 py-xl lg:py-2xl">
-        <div className="max-w-[1280px] mx-auto px-lg lg:px-xl flex flex-col gap-xl">
+      <main className="flex-1 py-lg sm:py-xl lg:py-2xl">
+        <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl flex flex-col gap-lg sm:gap-xl">
           {/* Success Header + Primary Actions */}
-          <section aria-label="Success summary" className="flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
-            <div className="flex items-start gap-md">
-              <span className="w-12 h-12 rounded-full bg-success-container text-success flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+          <section aria-label="Success summary" className="flex flex-col lg:flex-row lg:items-center justify-between gap-md sm:gap-lg">
+            <div className="flex items-start gap-md min-w-0">
+              <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-success-container text-success flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
               </span>
-              <div className="flex flex-col gap-xs">
-                <h1 className="font-headline text-headline-lg text-on-surface">Your Portfolio is Ready!</h1>
+              <div className="flex flex-col gap-xs min-w-0">
+                <h1 className="font-headline text-display-md-mobile sm:text-headline-lg text-on-surface">
+                  Your Portfolio is Ready!
+                </h1>
                 <p className="font-body text-body-md text-on-surface-variant">
                   We&apos;ve transformed your resume into a professional online portfolio.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-md shrink-0">
+            <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-sm sm:gap-md shrink-0">
               <button
                 type="button"
                 onClick={() => navigate('/#resume-upload')}
-                className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
               >
                 <Upload className="w-4 h-4" aria-hidden="true" />
                 <span>Upload Another Resume</span>
@@ -77,7 +79,7 @@ export function PreviewPage() {
 
               <Link
                 to={`/portfolio/${handle}`}
-                className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
               >
                 <span>Open Full Portfolio</span>
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -138,14 +140,14 @@ export function PreviewPage() {
           <section aria-label="Generated portfolio preview">
             <div className="bg-surface rounded-lg border border-outline-variant shadow-sm overflow-hidden flex flex-col">
               {/* Preview Toolbar */}
-              <div className="px-lg py-md bg-surface-container-low border-b border-outline-variant flex flex-wrap items-center justify-between gap-md">
-                <div className="flex items-center gap-md min-w-0">
-                  <div className="hidden sm:flex items-center gap-xs" aria-hidden="true">
+              <div className="px-md sm:px-lg py-sm sm:py-md bg-surface-container-low border-b border-outline-variant flex flex-wrap items-center justify-between gap-sm sm:gap-md">
+                <div className="flex items-center gap-sm sm:gap-md min-w-0 flex-1">
+                  <div className="hidden sm:flex items-center gap-xs shrink-0" aria-hidden="true">
                     <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
                     <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
                     <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
                   </div>
-                  <div className="min-w-0 px-md py-xs rounded bg-surface border border-outline-variant flex items-center gap-xs">
+                  <div className="min-w-0 flex-1 sm:flex-initial max-w-full px-sm sm:px-md py-xs rounded bg-surface border border-outline-variant flex items-center gap-xs">
                     <Lock className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
                     <span className="font-mono text-mono-sm text-on-surface-variant truncate">
                       portfolify.app/{handle}
@@ -155,7 +157,7 @@ export function PreviewPage() {
 
                 {/* Desktop & Mobile Preview Toggles */}
                 <div
-                  className="flex items-center gap-xs bg-surface p-xs rounded border border-outline-variant"
+                  className="flex items-center gap-xs bg-surface p-xs rounded border border-outline-variant shrink-0"
                   role="tablist"
                   aria-label="Preview viewport size"
                 >
@@ -191,14 +193,14 @@ export function PreviewPage() {
               </div>
 
               {/* Miniature Actual Generated Personal Portfolio */}
-              <div className="p-md sm:p-xl bg-surface-container flex justify-center">
+              <div className="p-sm sm:p-xl bg-surface-container flex justify-center">
                 <div
                   className={`bg-surface rounded-md border border-outline-variant shadow-sm overflow-hidden transition-all duration-surface-enter ease-surface-enter ${
                     viewportMode === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
                   }`}
                 >
                   {/* Miniature Portfolio Navbar */}
-                  <div className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">
+                  <div className="px-md sm:px-lg py-sm sm:py-md border-b border-outline-variant flex items-center justify-between gap-md">
                     <Link to="/portfolio" className="font-title text-title-md text-on-surface hover:text-primary">
                       {portfolio.name}
                     </Link>
@@ -221,7 +223,7 @@ export function PreviewPage() {
                   </div>
 
                   {/* Miniature Portfolio Content */}
-                  <div className="p-lg sm:p-2xl flex flex-col gap-2xl">
+                  <div className="p-md sm:p-2xl flex flex-col gap-xl sm:gap-2xl">
                     {/* Mini Hero */}
                     <div
                       className={`flex justify-between gap-lg ${
