@@ -2,31 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  body {
-    background-color: #EFE4CE;
-    background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(249, 241, 224, 0.55) 0%, rgba(214, 194, 162, 0.22) 100%);
-    background-attachment: fixed;
-  }
-}
-
 @layer utilities {
-  /* Faint archival horizontal ruled lines for diary stationery cards */
   .diary-ruled {
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0px,
-      transparent 27px,
-      rgba(110, 94, 78, 0.16) 27px,
-      rgba(110, 94, 78, 0.16) 28px
+      transparent 31px,
+      rgba(217, 206, 186, 0.4) 31px,
+      rgba(217, 206, 186, 0.4) 32px
     );
   }
+}
 
-  /* Classic notebook red/sepia left margin accent */
-  .diary-margin-rule {
-    border-left: 3px double rgba(139, 38, 53, 0.45);
+@keyframes fallingStar {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-35deg);
+    opacity: 0;
   }
+  12% {
+    opacity: 0.8;
+  }
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-420px, 420px, 0) rotate(-35deg);
+    opacity: 0;
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.75;
+  }
+}
+
+.falling-star {
+  position: absolute;
+  width: 120px;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(253, 232, 220, 0.9) 0%,
+    rgba(253, 232, 220, 0.35) 55%,
+    rgba(253, 232, 220, 0) 100%
+  );
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: fallingStar 4.8s linear infinite;
+}
+
+.falling-star::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px 3px rgba(253, 232, 220, 0.7);
+}
+
+.twinkle-star {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: starTwinkle 3.6s ease-in-out infinite;
 }
 
 @keyframes sparkleFloat {
@@ -36,8 +86,8 @@
     opacity: 1;
   }
   50% {
-    transform: scale(1.06);
-    opacity: 0.82;
+    transform: scale(1.08);
+    opacity: 0.78;
   }
 }
 
@@ -91,6 +141,11 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .falling-star,
+  .twinkle-star {
+    animation: none;
+    opacity: 0.35;
   }
   .ai-sparkle-anim,
   .step-spinner-anim,

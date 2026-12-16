@@ -1,126 +1,226 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowLeft,
-  ArrowRight,
   Award,
-  Bookmark,
+  BookOpen,
+  Briefcase,
   Check,
-  ChevronRight,
-  Code2,
+  Compass,
   Copy,
-  Database,
   ExternalLink,
-  Feather,
+  FileText,
+  FolderGit2,
   GraduationCap,
-  Layout,
   Mail,
   Menu,
-  Server,
+  Send,
   ShieldCheck,
+  Sparkles,
   Star,
+  Upload,
   Wrench,
   X,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
 import { GitHubIcon, LinkedInIcon } from '../components/SocialIcons';
 import { usePortfolio } from '../context/usePortfolio';
 import type { ProjectItem, SkillCategories } from '../types/portfolio';
 import { getSafeDemoTarget, getSafeEmail, getSafeExternalUrl } from '../utils/formatters';
 
-const SKILL_CATEGORY_META: Array<{
-  key: keyof SkillCategories;
-  label: string;
-  Icon: typeof Code2;
-}> = [
-  { key: 'programmingLanguages', label: 'Programming Languages', Icon: Code2 },
-  { key: 'frontend', label: 'Frontend', Icon: Layout },
-  { key: 'backend', label: 'Backend', Icon: Server },
-  { key: 'databases', label: 'Databases', Icon: Database },
-  { key: 'tools', label: 'Tools', Icon: Wrench },
+const CURRENT_YEAR = new Date().getFullYear();
+
+const SKILL_GROUPS: Array<{ key: keyof SkillCategories; label: string }> = [
+  { key: 'programmingLanguages', label: 'Languages' },
+  { key: 'frontend', label: 'Frontend' },
+  { key: 'backend', label: 'Backend' },
+  { key: 'databases', label: 'Databases' },
+  { key: 'tools', label: 'Tools & Cloud' },
 ];
+
+interface ChapterNavItem {
+  id: string;
+  numeral: string;
+  label: string;
+}
+
+function getInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'PF';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function renderCertIcon(icon?: 'award' | 'shield' | 'star') {
+  if (icon === 'shield') return <ShieldCheck className="w-5 h-5 text-primary" />;
+  if (icon === 'star') return <Star className="w-5 h-5 text-primary" />;
+  return <Award className="w-5 h-5 text-primary" />;
+}
 
 export function PortfolioPage() {
   const { handle } = useParams<{ handle?: string }>();
-  const { portfolio, loadPortfolioByHandle } = usePortfolio();
+  const navigate = useNavigate();
+  const { portfolio, portfolioId, loadPortfolioByHandle } = usePortfolio();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [showBackBar, setShowBackBar] = useState(true);
+  const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
+  const [activeSection, setActiveSection] = useState('cover');
+  const [selectedTag, setSelectedTag] = useState<string>('All');
+  const [noteForm, setNoteForm] = useState({ sender: '', subject: '', message: '' });
+  const [noteStatus, setNoteStatus] = useState<'idle' | 'sent' | 'copied'>('idle');
+
+  const needsHandleFetch = Boolean(
+    handle && handle !== portfolioId && handle !== portfolio.contact?.handle,
+  );
+  const [resolvedHandle, setResolvedHandle] = useState<string | null>(null);
   const [failedHandle, setFailedHandle] = useState<string | null>(null);
   const [dismissedErrorHandle, setDismissedErrorHandle] = useState<string | null>(null);
 
+  const loadingPortfolio = Boolean(needsHandleFetch && resolvedHandle !== handle);
+
   useEffect(() => {
-    let active = true;
-    if (handle && handle !== portfolio.contact?.handle) {
-      void loadPortfolioByHandle(handle).then((found) => {
-        if (active && !found) {
-          setFailedHandle(handle);
-        }
-      });
+    if (!handle || !needsHandleFetch) {
+      return;
     }
+    let active = true;
+    loadPortfolioByHandle(handle)
+      .then((found) => {
+        if (!active) return;
+        setFailedHandle(found ? null : handle);
+        setResolvedHandle(handle);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFailedHandle(handle);
+        setResolvedHandle(handle);
+      });
     return () => {
       active = false;
     };
-  }, [handle, portfolio.contact?.handle, loadPortfolioByHandle]);
+  }, [handle, needsHandleFetch, loadPortfolioByHandle]);
 
-  const lookupError = Boolean(
-    handle &&
-      failedHandle === handle &&
-      dismissedErrorHandle !== handle &&
-      handle !== portfolio.contact?.handle,
+  const lookupError =
+    handle && failedHandle === handle && dismissedErrorHandle !== handle
+      ? `We couldn't find a portfolio for "${handle}". Showing the active folio instead.`
+      : null;
+
+  const isSampleAlex = Boolean(
+    portfolio.sourceFile?.isSample && portfolio.name.trim().toLowerCase() === 'alex sharma',
+  );
+  const initials = getInitials(portfolio.name);
+
+  const skillGroups = useMemo(
+    () =>
+      SKILL_GROUPS.filter(({ key }) => {
+        const items = portfolio.skills?.[key];
+        return Boolean(items && items.length > 0);
+      }),
+    [portfolio.skills],
   );
 
-  useEffect(() => {
-    document.title = portfolio.role
-      ? `${portfolio.name} — ${portfolio.role}`
-      : `${portfolio.name} — Personal Folio`;
-  }, [portfolio.name, portfolio.role]);
-
-  const safeEmail = getSafeEmail(portfolio.contact?.email);
-  const safeGithubUrl = getSafeExternalUrl(portfolio.contact?.githubUrl);
-  const safeLinkedinUrl = getSafeExternalUrl(portfolio.contact?.linkedinUrl);
-  const safeContactExtras = (portfolio.contact?.extraLinks ?? []).filter((l) =>
-    Boolean(getSafeExternalUrl(l.url)),
+  const hasSummary = Boolean(portfolio.summary && portfolio.summary.length > 0);
+  const hasStats = Boolean(portfolio.heroStats && portfolio.heroStats.length > 0);
+  const hasProfileSnippet = Boolean(
+    portfolio.profileSnippet &&
+      ((portfolio.profileSnippet.stack && portfolio.profileSnippet.stack.length > 0) ||
+        portfolio.profileSnippet.focus ||
+        portfolio.profileSnippet.openToOpportunities),
   );
-
-  const hasAbout = Boolean(portfolio.summary && portfolio.summary.length > 0);
+  const hasForeword = hasSummary || hasProfileSnippet || skillGroups.length > 0;
   const hasExperience = Boolean(portfolio.experience && portfolio.experience.length > 0);
   const hasEducation = Boolean(portfolio.education && portfolio.education.length > 0);
-  const skillGroups = SKILL_CATEGORY_META.filter(
-    ({ key }) => portfolio.skills?.[key] && portfolio.skills[key]!.length > 0,
-  );
-  const hasSkills = skillGroups.length > 0;
-  const hasProjects = Boolean(portfolio.projects && portfolio.projects.length > 0);
   const hasCertifications = Boolean(portfolio.certifications && portfolio.certifications.length > 0);
+  const hasSkills = skillGroups.length > 0;
+  const hasChronicle = hasExperience || hasEducation || hasCertifications || hasSkills;
+  const hasProjects = Boolean(portfolio.projects && portfolio.projects.length > 0);
+
+  const safeEmail = getSafeEmail(portfolio.contact?.email);
+  const safeGithub = getSafeExternalUrl(portfolio.contact?.githubUrl);
+  const safeLinkedin = getSafeExternalUrl(portfolio.contact?.linkedinUrl);
+  const safeExtraContactLinks = (portfolio.contact?.extraLinks ?? [])
+    .map((link) => {
+      const safeUrl = getSafeExternalUrl(link.url);
+      return safeUrl ? { label: link.label, url: safeUrl } : null;
+    })
+    .filter((item): item is { label: string; url: string } => item !== null);
+
   const hasContact = Boolean(
-    safeEmail || safeGithubUrl || safeLinkedinUrl || safeContactExtras.length > 0,
+    safeEmail || safeGithub || safeLinkedin || safeExtraContactLinks.length > 0,
   );
 
-  const navItems = [
-    hasAbout ? { id: 'about', label: 'About' } : null,
-    hasExperience ? { id: 'experience', label: 'Experience' } : null,
-    hasEducation ? { id: 'education', label: 'Education' } : null,
-    hasSkills ? { id: 'skills', label: 'Skills' } : null,
-    hasProjects ? { id: 'projects', label: 'Projects' } : null,
-    hasContact ? { id: 'contact', label: 'Contact' } : null,
-  ].filter((item): item is { id: string; label: string } => item !== null);
+  const chapters = useMemo<ChapterNavItem[]>(() => {
+    const items: ChapterNavItem[] = [{ id: 'cover', numeral: '00', label: 'Cover' }];
+    if (hasForeword) items.push({ id: 'foreword', numeral: 'I', label: 'Foreword' });
+    if (hasChronicle) items.push({ id: 'chronicle', numeral: 'II', label: 'Chronicle' });
+    if (hasProjects) items.push({ id: 'works', numeral: 'III', label: 'Works' });
+    if (hasContact) items.push({ id: 'contact', numeral: 'IV', label: 'Write Me' });
+    return items;
+  }, [hasForeword, hasChronicle, hasProjects, hasContact]);
 
-  const totalSkillsCount = skillGroups.reduce(
-    (sum, group) => sum + (portfolio.skills?.[group.key]?.length ?? 0),
-    0,
-  );
-
-  const brandName = portfolio.logoBrand ?? 'ALEX.DEV';
-  const brandParts = brandName.split('.');
-
-  const scrollToSection = (id: string) => {
-    setMobileMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+  const filterTags = useMemo(() => {
+    if (!portfolio.projects || portfolio.projects.length < 2) return [];
+    const counts = new Map<string, number>();
+    for (const proj of portfolio.projects) {
+      const seenInProj = new Set<string>();
+      for (const tag of proj.tags) {
+        const clean = tag.trim();
+        if (!clean || seenInProj.has(clean)) continue;
+        seenInProj.add(clean);
+        counts.set(clean, (counts.get(clean) ?? 0) + 1);
+      }
     }
-  };
+    const topTags = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([tag]) => tag);
+    return topTags.length > 0 ? ['All', ...topTags] : [];
+  }, [portfolio.projects]);
+
+  const activeFilterTag =
+    selectedTag === 'All' || filterTags.includes(selectedTag) ? selectedTag : 'All';
+
+  const visibleProjects = useMemo(() => {
+    if (!portfolio.projects) return [];
+    if (activeFilterTag === 'All') return portfolio.projects;
+    return portfolio.projects.filter((project) =>
+      project.tags.some((t) => t.trim().toLowerCase() === activeFilterTag.toLowerCase()),
+    );
+  }, [portfolio.projects, activeFilterTag]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const elements = chapters
+      .map((c) => document.getElementById(c.id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0.05 },
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [chapters]);
+
+  useEffect(() => {
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActiveDemoProject(null);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, []);
 
   const handleCopyEmail = async () => {
     if (!safeEmail) return;
@@ -129,955 +229,1262 @@ export function PortfolioPage() {
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
-      // Ignore clipboard permission errors
+      // Ignore clipboard failures silently
     }
   };
 
-  const renderCertificationIcon = (icon?: 'award' | 'shield' | 'star') => {
-    if (icon === 'shield') return <ShieldCheck className="w-5 h-5" aria-hidden="true" />;
-    if (icon === 'star') return <Star className="w-5 h-5" aria-hidden="true" />;
-    return <Award className="w-5 h-5" aria-hidden="true" />;
+  const handleSendNote = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const subject = noteForm.subject.trim() || `Hello ${portfolio.name}`;
+    const bodyText = [
+      noteForm.sender.trim() ? `From: ${noteForm.sender.trim()}` : '',
+      '',
+      noteForm.message.trim(),
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    if (safeEmail) {
+      const mailto = `mailto:${safeEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+      window.location.href = mailto;
+      setNoteStatus('sent');
+      window.setTimeout(() => setNoteStatus('idle'), 3500);
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${subject}\n\n${bodyText}`);
+      setNoteStatus('copied');
+      window.setTimeout(() => setNoteStatus('idle'), 3500);
+    } catch {
+      // Ignore clipboard fallback failures
+    }
   };
 
+  const jumpToChapter = (id: string) => {
+    setActiveSection(id);
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  if (loadingPortfolio) {
+    return (
+      <div className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-6 font-body">
+        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8 max-w-md w-full text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-full bg-primary-container text-primary flex items-center justify-center mx-auto animate-pulse">
+            <BookOpen className="w-6 h-6" />
+          </div>
+          <h1 className="font-display text-2xl font-bold text-on-surface">Opening Journal...</h1>
+          <p className="text-sm text-on-surface-variant">
+            Fetching bound folio entries for <span className="font-mono text-primary">@{handle}</span>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-x-hidden">
-      {/* 1. Sticky Classic Folio Navbar */}
-      <header className="sticky top-0 z-30 bg-surface-elevated border-b border-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl h-16 flex items-center justify-between gap-sm sm:gap-md">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection('top');
-            }}
-            className="flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded min-w-0"
+    <div className="min-h-screen bg-surface text-on-surface font-body overflow-x-hidden flex flex-col lg:flex-row">
+      {/* Mobile Top Diary Header */}
+      <header className="lg:hidden sticky top-0 z-30 bg-surface-container-low/95 backdrop-blur-md border-b border-outline-variant px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => jumpToChapter('cover')}
+            className="flex items-center gap-2.5 min-w-0 text-left"
           >
-            <span className="font-display text-title-md sm:text-title-lg text-on-surface tracking-tight truncate">
-              {brandParts.length > 1 ? (
-                <>
-                  {brandParts[0]}
-                  <span className="text-primary">.</span>
-                  {brandParts.slice(1).join('.')}
-                </>
-              ) : (
-                brandName
-              )}
-            </span>
-          </a>
-
-          {navItems.length > 0 && (
-            <nav aria-label="Portfolio navigation" className="hidden lg:flex items-center gap-xl">
-              {navItems.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection(item.id);
-                  }}
-                  className="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          )}
-
-          <div className="flex items-center gap-xs sm:gap-sm shrink-0">
-            {hasContact && (
-              <a
-                href="#contact"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection('contact');
-                }}
-                className="inline-flex items-center justify-center gap-sm px-md sm:px-lg py-sm rounded-sm bg-primary text-on-primary font-label text-label-md sm:text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap"
-              >
-                <span>Let&apos;s Connect</span>
-              </a>
+            {isSampleAlex ? (
+              <img
+                src="/images/avatar_alex.jpg"
+                alt={portfolio.name}
+                className="w-9 h-9 rounded-full object-cover border border-outline-variant shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-primary-container border border-outline-variant text-primary font-display font-bold text-xs flex items-center justify-center shrink-0">
+                {initials}
+              </div>
             )}
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-on-surface truncate">
+                {portfolio.name}
+              </p>
+              {portfolio.role && (
+                <p className="text-[11px] text-primary truncate">{portfolio.role}</p>
+              )}
+            </div>
+          </button>
 
-            {navItems.length > 0 && (
+          <div className="flex items-center gap-2 shrink-0">
+            {hasContact && (
               <button
                 type="button"
-                aria-label="Toggle navigation menu"
-                aria-expanded={mobileMenuOpen}
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onClick={() => jumpToChapter('contact')}
+                className="px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover transition-colors"
               >
-                {mobileMenuOpen ? (
-                  <X className="w-5 h-5" aria-hidden="true" />
-                ) : (
-                  <Menu className="w-5 h-5" aria-hidden="true" />
-                )}
+                Write Me
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label="Toggle chapter index"
+              aria-expanded={mobileMenuOpen}
+              className="p-2 rounded border border-outline-variant bg-surface text-on-surface hover:bg-surface-container transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && navItems.length > 0 && (
-          <nav
-            aria-label="Mobile navigation"
-            className="lg:hidden border-t border-outline-variant bg-surface-elevated px-md sm:px-lg py-md flex flex-col gap-sm"
-          >
-            {navItems.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection(item.id);
-                }}
-                className="font-label text-label-md text-on-surface-variant hover:text-primary py-xs"
+        {mobileMenuOpen && (
+          <div className="mt-3 pt-3 border-t border-outline-variant space-y-2">
+            <p className="font-mono text-[10px] tracking-widest uppercase text-outline">
+              Diary Index
+            </p>
+            <nav className="grid grid-cols-2 gap-2">
+              {chapters.map((chapter) => {
+                const isActive = activeSection === chapter.id;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    onClick={() => jumpToChapter(chapter.id)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded text-left text-xs transition-colors ${
+                      isActive
+                        ? 'bg-primary text-on-primary font-semibold'
+                        : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-80">{chapter.numeral}</span>
+                    <span className="truncate">{chapter.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="pt-2 flex items-center justify-between gap-2 text-xs">
+              <Link
+                to="/preview"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-1.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface"
               >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+                Folio Preview
+              </Link>
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-outline-variant text-primary font-medium"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Resume</span>
+              </Link>
+            </div>
+          </div>
         )}
       </header>
 
-      <main id="top" className="flex-1">
-        {lookupError && (
-          <div
-            role="status"
-            className="bg-error-container/50 border-b border-error/30 px-md sm:px-lg py-sm"
-          >
-            <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-sm">
-              <div className="flex items-center gap-xs text-on-error-container font-body text-body-sm">
-                <AlertCircle className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
-                <span>
-                  Portfolio link &ldquo;{handle}&rdquo; was not found or expired on the server. Showing your latest
-                  available portfolio instead.
-                </span>
+      {/* Desktop Left Diary Index Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 xl:w-72 lg:shrink-0 lg:sticky lg:top-0 lg:self-start lg:min-h-screen bg-surface-container-low border-r border-outline-variant p-6 z-20">
+        <div className="space-y-8">
+          {/* Author Stamp */}
+          <div className="space-y-3 pb-6 border-b border-outline-variant">
+            <div className="flex items-center gap-3">
+              {isSampleAlex ? (
+                <img
+                  src="/images/avatar_alex.jpg"
+                  alt={portfolio.name}
+                  className="w-12 h-12 rounded-full object-cover ring-2 ring-outline-variant shrink-0"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-full bg-primary-container ring-2 ring-outline-variant text-primary font-display font-bold text-base flex items-center justify-center shrink-0">
+                  {initials}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="font-display text-base font-bold text-on-surface leading-tight break-words">
+                  {portfolio.name}
+                </p>
+                {portfolio.role && (
+                  <p className="text-xs text-primary font-medium mt-0.5 break-words">
+                    {portfolio.role}
+                  </p>
+                )}
               </div>
-              <div className="flex items-center gap-sm">
-                <Link
-                  to="/#resume-upload"
-                  className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
+            </div>
+
+            {portfolio.profileSnippet?.openToOpportunities && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container text-[11px] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                <span>Open to new chapters</span>
+              </div>
+            )}
+
+            {portfolio.contact?.handle && (
+              <p className="font-mono text-[11px] text-outline truncate">
+                folio / {portfolio.contact.handle}
+              </p>
+            )}
+          </div>
+
+          {/* Chapter Navigation */}
+          <div>
+            <p className="font-mono text-[11px] tracking-widest uppercase text-outline mb-3">
+              Diary Index
+            </p>
+            <nav className="space-y-1.5" aria-label="Portfolio chapters">
+              {chapters.map((chapter) => {
+                const isActive = activeSection === chapter.id;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    onClick={() => jumpToChapter(chapter.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
+                      isActive
+                        ? 'bg-primary text-on-primary font-semibold shadow-sm'
+                        : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className={`font-mono text-[11px] ${
+                          isActive ? 'text-primary-container' : 'text-outline'
+                        }`}
+                      >
+                        {chapter.numeral}
+                      </span>
+                      <span>{chapter.label}</span>
+                    </span>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isActive ? 'bg-primary-container' : 'bg-transparent'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+
+        {/* Bottom Sidebar Colophon & Controls */}
+        <div className="space-y-4 pt-6 border-t border-outline-variant">
+          {(safeGithub || safeLinkedin || safeEmail) && (
+            <div className="flex items-center gap-2">
+              {safeGithub && (
+                <a
+                  href={safeGithub}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="GitHub profile"
+                  className="p-2 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors"
                 >
-                  Upload Resume
-                </Link>
+                  <GitHubIcon className="w-4 h-4" />
+                </a>
+              )}
+              {safeLinkedin && (
+                <a
+                  href={safeLinkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="LinkedIn profile"
+                  className="p-2 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors"
+                >
+                  <LinkedInIcon className="w-4 h-4" />
+                </a>
+              )}
+              {safeEmail && (
+                <a
+                  href={`mailto:${safeEmail}`}
+                  aria-label={`Email ${portfolio.name}`}
+                  className="p-2 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors"
+                >
+                  <Mail className="w-4 h-4" />
+                </a>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2 text-xs">
+            <Link
+              to="/preview"
+              className="flex items-center justify-between px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <span>Folio Preview</span>
+              <Compass className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              to="/"
+              className="flex items-center justify-between px-3 py-2 rounded bg-surface-container text-primary font-semibold hover:bg-primary-container transition-colors"
+            >
+              <span>Upload New PDF</span>
+              <Upload className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Diary Pages */}
+      <main className="flex-1 min-w-0 flex flex-col pb-20 sm:pb-16">
+        {lookupError && (
+          <div className="bg-primary-container border-b border-primary/25 px-4 sm:px-8 py-3">
+            <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm text-on-primary-container">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-primary shrink-0" />
+                <span>{lookupError}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  aria-label="Dismiss notice"
-                  onClick={() => setDismissedErrorHandle(handle ?? null)}
-                  className="text-on-surface-variant hover:text-on-surface"
+                  onClick={() => navigate('/portfolio')}
+                  className="px-2.5 py-1 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  View Active Folio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDismissedErrorHandle(handle ?? null)}
+                  className="px-2.5 py-1 rounded border border-primary/30 text-xs font-medium hover:bg-surface/60"
+                >
+                  Dismiss
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* 2. Hero (Split Editorial Folio Layout) */}
-        <section className="py-xl sm:py-2xl lg:py-section bg-surface surface-enter-anim">
-          <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
-              {/* Left: Typography & CTAs */}
-              <div className="lg:col-span-7 min-w-0 flex flex-col items-start gap-md sm:gap-lg">
-                <div className="flex flex-col gap-xs max-w-full">
-                  <span className="inline-flex items-center gap-xs font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                    <Feather className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>HELLO, I&apos;M</span>
-                  </span>
-                  <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface break-words">
-                    {portfolio.name}
-                  </h1>
-                  {portfolio.role && (
-                    <p className="font-display italic text-title-lg sm:text-headline-md text-on-surface-variant break-words">
-                      {portfolio.role}
-                    </p>
-                  )}
-                </div>
+        {/* 00 · Scenic Cover */}
+        <section id="cover" className="relative overflow-hidden border-b border-outline-variant">
+          <div
+            className="absolute inset-0 bg-cover bg-center scale-105"
+            style={{ backgroundImage: "url('/images/scenic_hero_bg.jpg')" }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-b from-[#17120E]/75 via-[#1C1611]/72 to-[#17120E]/90"
+            aria-hidden="true"
+          />
 
-                {portfolio.tagline && (
-                  <blockquote className="pl-md border-l-2 border-primary/50 font-body italic text-body-md sm:text-body-lg text-on-surface-variant text-pretty max-w-xl">
-                    &ldquo;{portfolio.tagline}&rdquo;
-                  </blockquote>
-                )}
+          {/* Falling & Twinkling Stars */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+            <span className="falling-star" style={{ top: '12%', right: '8%', animationDelay: '0s' }} />
+            <span
+              className="falling-star"
+              style={{ top: '24%', right: '34%', animationDelay: '2.1s' }}
+            />
+            <span
+              className="twinkle-star w-1.5 h-1.5 rounded-full bg-primary-container"
+              style={{ top: '18%', left: '16%', animationDelay: '0.4s' }}
+            />
+            <span
+              className="twinkle-star w-2 h-2 rounded-full bg-surface"
+              style={{ top: '30%', right: '20%', animationDelay: '1.3s' }}
+            />
+            <span
+              className="twinkle-star w-1 h-1 rounded-full bg-primary-container"
+              style={{ bottom: '28%', left: '28%', animationDelay: '2.2s' }}
+            />
+          </div>
 
-                <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-sm sm:gap-md pt-xs">
-                  {hasProjects && (
-                    <a
-                      href="#projects"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        scrollToSection('projects');
-                      }}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
-                    >
-                      <span>View My Projects</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </a>
-                  )}
-
-                  {hasContact && (
-                    <a
-                      href="#contact"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        scrollToSection('contact');
-                      }}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-surface-elevated text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
-                    >
-                      <span>Contact Me</span>
-                    </a>
-                  )}
-                </div>
-
-                {/* Social Links */}
-                {(safeGithubUrl || safeLinkedinUrl) && (
-                  <div className="flex items-center gap-sm pt-sm">
-                    {safeGithubUrl && (
-                      <a
-                        href={safeGithubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${portfolio.name} on GitHub`}
-                        className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface-elevated border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change shadow-paper"
-                      >
-                        <GitHubIcon className="w-4 h-4" />
-                      </a>
-                    )}
-                    {safeLinkedinUrl && (
-                      <a
-                        href={safeLinkedinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${portfolio.name} on LinkedIn`}
-                        className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface-elevated border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change shadow-paper"
-                      >
-                        <LinkedInIcon className="w-4 h-4" />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Right: Classic Journal Index / Colophon Card */}
-              <div className="lg:col-span-5 min-w-0">
-                <div className="bg-surface-container-low border border-outline-variant rounded-md p-md sm:p-lg shadow-folio flex flex-col gap-md">
-                  <div className="flex items-center justify-between pb-sm border-b border-outline-variant">
-                    <div className="flex items-center gap-xs" aria-hidden="true">
-                      <Bookmark className="w-3.5 h-3.5 text-primary" />
-                      <span className="font-mono text-mono-sm uppercase tracking-[0.12em] text-outline">
-                        Ex Libris
-                      </span>
-                    </div>
-                    <span className="font-mono text-mono-sm text-secondary">folio.profile</span>
-                  </div>
-
-                  <div className="bg-surface-elevated border border-outline-variant rounded-sm p-md sm:p-lg diary-ruled diary-margin-rule font-mono text-mono-sm text-on-surface flex flex-col gap-xs overflow-x-auto whitespace-pre-wrap break-words">
-                    <p className="text-outline uppercase tracking-[0.12em] text-label-sm pb-xs">
-                      — Author&apos;s Ledger —
-                    </p>
-                    <p>
-                      <span className="text-outline">Author:</span>{' '}
-                      <span className="text-primary font-medium">{portfolio.name}</span>
-                    </p>
-                    {portfolio.role && (
-                      <p>
-                        <span className="text-outline">Craft:</span>{' '}
-                        <span className="text-on-surface">{portfolio.role}</span>
-                      </p>
-                    )}
-                    {portfolio.profileSnippet?.stack && portfolio.profileSnippet.stack.length > 0 && (
-                      <p>
-                        <span className="text-outline">Tools:</span>{' '}
-                        <span className="text-secondary">{portfolio.profileSnippet.stack.join(' · ')}</span>
-                      </p>
-                    )}
-                    {portfolio.profileSnippet?.focus && (
-                      <p>
-                        <span className="text-outline">Focus:</span>{' '}
-                        <span className="text-on-surface">{portfolio.profileSnippet.focus}</span>
-                      </p>
-                    )}
-                    {portfolio.profileSnippet?.openToOpportunities !== undefined && (
-                      <p>
-                        <span className="text-outline">Status:</span>{' '}
-                        <span className="text-success">
-                          {portfolio.profileSnippet.openToOpportunities ? 'Open to new chapters' : 'In residence'}
-                        </span>
-                      </p>
-                    )}
-                  </div>
-
-                  {(portfolio.heroStats?.length || hasExperience || hasProjects || hasSkills) && (
-                    <div className="grid grid-cols-3 gap-xs sm:gap-sm">
-                      {portfolio.heroStats ? (
-                        portfolio.heroStats.map((stat) => (
-                          <div
-                            key={stat.label}
-                            className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper"
-                          >
-                            <p className="font-display text-title-md text-on-surface tabular-nums">{stat.value}</p>
-                            <p className="font-label text-body-sm text-on-surface-variant">{stat.label}</p>
-                          </div>
-                        ))
-                      ) : (
-                        <>
-                          {hasExperience && (
-                            <div className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper">
-                              <p className="font-display text-title-md text-on-surface tabular-nums">
-                                {portfolio.experience!.length}
-                              </p>
-                              <p className="font-label text-body-sm text-on-surface-variant">
-                                {portfolio.experience!.length === 1 ? 'Role' : 'Roles'}
-                              </p>
-                            </div>
-                          )}
-                          {hasProjects && (
-                            <div className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper">
-                              <p className="font-display text-title-md text-on-surface tabular-nums">
-                                {portfolio.projects!.length}
-                              </p>
-                              <p className="font-label text-body-sm text-on-surface-variant">
-                                {portfolio.projects!.length === 1 ? 'Project' : 'Projects'}
-                              </p>
-                            </div>
-                          )}
-                          {hasSkills && (
-                            <div className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper">
-                              <p className="font-display text-title-md text-on-surface tabular-nums">
-                                {totalSkillsCount}
-                              </p>
-                              <p className="font-label text-body-sm text-on-surface-variant">Skills</p>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
+          <div className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 py-14 sm:py-20 space-y-8 text-surface">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface/10 border border-surface/20 font-mono text-[11px] tracking-widest uppercase text-primary-container">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Entry No. 01 · Personal Folio</span>
+              </span>
+              {portfolio.sourceFile?.name && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/10 border border-surface/20 font-mono text-[11px] text-surface/80 max-w-full truncate">
+                  <FileText className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{portfolio.sourceFile.name}</span>
+                </span>
+              )}
             </div>
+
+            <div className="space-y-4">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-display-lg font-bold tracking-tight text-surface break-words">
+                {portfolio.name}
+              </h1>
+              {portfolio.role && (
+                <p className="font-title text-xl sm:text-2xl text-primary-container font-semibold">
+                  {portfolio.role}
+                </p>
+              )}
+              {portfolio.tagline && (
+                <p className="font-body italic text-base sm:text-lg text-surface/85 max-w-2xl leading-relaxed border-l-2 border-primary-container/60 pl-4">
+                  “{portfolio.tagline}”
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {hasProjects && (
+                <button
+                  type="button"
+                  onClick={() => jumpToChapter('works')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
+                >
+                  <FolderGit2 className="w-4 h-4" />
+                  <span>Selected Works</span>
+                </button>
+              )}
+              {hasContact && (
+                <button
+                  type="button"
+                  onClick={() => jumpToChapter('contact')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-surface/10 border border-surface/30 text-surface text-sm font-semibold hover:bg-surface/20 transition-colors"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>Write Me</span>
+                </button>
+              )}
+              {safeGithub && (
+                <a
+                  href={safeGithub}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded bg-surface/10 border border-surface/20 text-surface/90 text-xs font-medium hover:bg-surface/20 transition-colors"
+                >
+                  <GitHubIcon className="w-4 h-4" />
+                  <span>GitHub</span>
+                </a>
+              )}
+              {safeLinkedin && (
+                <a
+                  href={safeLinkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded bg-surface/10 border border-surface/20 text-surface/90 text-xs font-medium hover:bg-surface/20 transition-colors"
+                >
+                  <LinkedInIcon className="w-4 h-4" />
+                  <span>LinkedIn</span>
+                </a>
+              )}
+            </div>
+
+            {hasStats && portfolio.heroStats && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 border-t border-surface/15">
+                {portfolio.heroStats.map((stat) => (
+                  <div
+                    key={`${stat.label}-${stat.value}`}
+                    className="rounded-lg bg-surface/10 backdrop-blur-sm border border-surface/15 px-4 py-3"
+                  >
+                    <p className="font-display text-xl sm:text-2xl font-bold text-primary-container">
+                      {stat.value}
+                    </p>
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-surface/80 mt-0.5">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* 3. About Me */}
-        {hasAbout && (
-          <section
-            id="about"
-            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
-          >
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg lg:gap-xl items-start">
-                <div className="lg:col-span-4 min-w-0 flex flex-col gap-xs">
-                  <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                    § 01 · Preface
-                  </span>
-                  <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                    About Me
-                  </h2>
-                </div>
-                <div className="lg:col-span-8 min-w-0 bg-surface-elevated border border-outline-variant rounded-sm p-lg sm:p-xl shadow-paper diary-margin-rule flex flex-col gap-md max-w-prose">
-                  {portfolio.summary!.map((paragraph, idx) => (
-                    <p
-                      key={idx}
-                      className={
-                        idx === 0
-                          ? 'font-body text-body-lg text-on-surface text-pretty'
-                          : 'font-body text-body-md text-on-surface-variant text-pretty'
-                      }
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 4. Professional Experience (Diary Chronicle Timeline) */}
-        {hasExperience && (
-          <section id="experience" className="py-xl sm:py-2xl lg:py-section bg-surface">
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                  § 02 · Chronicle
-                </span>
-                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                  Professional Experience
+        {/* I · Foreword */}
+        {hasForeword && (
+          <section id="foreword" className="border-b border-outline-variant py-12 sm:py-16">
+            <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 space-y-8">
+              <div className="space-y-1.5">
+                <p className="font-mono text-xs tracking-widest uppercase text-primary">
+                  Chapter I
+                </p>
+                <h2 className="font-display text-3xl sm:text-headline-lg font-bold text-on-surface">
+                  Foreword
                 </h2>
               </div>
 
-              <div className="max-w-4xl relative pl-md sm:pl-xl ml-xs sm:ml-0 border-l-2 border-outline-variant flex flex-col gap-lg sm:gap-xl">
-                {portfolio.experience!.map((item, idx) => (
-                  <article
-                    key={item.id}
-                    className="relative bg-surface-elevated rounded-sm border border-outline-variant p-md sm:p-xl shadow-paper flex flex-col gap-md hover:border-primary/45 transition-colors duration-state-change ease-state-change min-w-0"
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {hasSummary && portfolio.summary && (
+                  <div
+                    className={`${
+                      hasProfileSnippet ? 'lg:col-span-7' : 'lg:col-span-12'
+                    } diary-ruled bg-surface-container-low border border-outline-variant rounded-xl p-6 sm:p-8 space-y-4 shadow-sm`}
                   >
-                    <span
-                      className={`absolute -left-[24px] sm:-left-[40px] top-7 sm:top-8 w-3.5 h-3.5 rounded-full border-2 border-surface ${
-                        idx === 0 ? 'bg-primary' : 'bg-secondary/60'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-xs pb-sm border-b border-outline-variant">
-                      <div className="min-w-0">
-                        <h3 className="font-display text-title-lg text-on-surface break-words">{item.role}</h3>
-                        <p className="font-body italic text-title-md text-primary break-words">{item.company}</p>
-                      </div>
-                      <span className="font-mono text-mono-sm text-secondary tabular-nums shrink-0">
-                        {item.duration}
-                      </span>
-                    </header>
+                    {portfolio.summary.map((paragraph, index) => (
+                      <p
+                        key={index}
+                        className={`font-body text-base leading-8 text-on-surface ${
+                          index === 0
+                            ? 'first-letter:font-display first-letter:text-4xl first-letter:font-bold first-letter:text-primary first-letter:mr-2 first-letter:float-left first-letter:leading-none'
+                            : ''
+                        }`}
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                )}
 
-                    {item.responsibilities.length > 0 && (
-                      <ul className="flex flex-col gap-sm text-on-surface-variant">
-                        {item.responsibilities.map((resp, rIdx) => (
-                          <li key={rIdx} className="flex items-start gap-sm min-w-0">
-                            <ChevronRight className="w-4 h-4 text-primary mt-1.5 shrink-0" aria-hidden="true" />
-                            <span className="font-body text-body-md break-words min-w-0">{resp}</span>
-                          </li>
-                        ))}
-                      </ul>
+                {hasProfileSnippet && portfolio.profileSnippet && (
+                  <aside
+                    className={`${
+                      hasSummary ? 'lg:col-span-5' : 'lg:col-span-12'
+                    } bg-surface-container border border-outline-variant rounded-xl p-6 space-y-4 shadow-sm`}
+                  >
+                    <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+                      <span className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
+                        Notebook Summary
+                      </span>
+                      <BookOpen className="w-4 h-4 text-primary" />
+                    </div>
+
+                    {portfolio.profileSnippet.focus && (
+                      <div>
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-outline">
+                          Primary Focus
+                        </p>
+                        <p className="text-sm font-medium text-on-surface mt-1">
+                          {portfolio.profileSnippet.focus}
+                        </p>
+                      </div>
                     )}
 
-                    {(() => {
-                      const validLinks = (item.links ?? []).filter((l) => Boolean(getSafeExternalUrl(l.url)));
-                      if (validLinks.length === 0) return null;
-                      return (
-                        <div className="pt-sm border-t border-outline-variant flex flex-wrap items-center gap-sm">
-                          {validLinks.map((link) => {
-                            const href = getSafeExternalUrl(link.url)!;
-                            return (
-                              <a
-                                key={href}
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-xs px-md py-xs rounded-sm bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span>{link.label}</span>
-                              </a>
-                            );
-                          })}
-                        </div>
-                      );
-                    })()}
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 5. Education */}
-        {hasEducation && (
-          <section
-            id="education"
-            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
-          >
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-xl">
-                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                  § 03 · Academic Record
-                </span>
-                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">Education</h2>
-              </div>
-
-              <div className="max-w-4xl flex flex-col gap-lg">
-                {portfolio.education!.map((edu) => (
-                  <article
-                    key={edu.id}
-                    className="bg-surface-elevated rounded-sm border border-outline-variant p-md sm:p-xl shadow-paper flex flex-col sm:flex-row sm:items-start justify-between gap-md diary-margin-rule"
-                  >
-                    <div className="flex items-start gap-md min-w-0">
-                      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                        <GraduationCap className="w-5 h-5" aria-hidden="true" />
-                      </span>
-                      <div className="flex flex-col gap-xs min-w-0">
-                        <h3 className="font-display text-title-md sm:text-title-lg text-on-surface break-words">
-                          {edu.degree}
-                        </h3>
-                        <p className="font-body italic text-body-md sm:text-title-md text-on-surface-variant break-words">
-                          {edu.institution}
-                        </p>
-                        {edu.details && (
-                          <p className="font-body text-body-md text-on-surface-variant pt-xs break-words">
-                            {edu.details}
+                    {portfolio.profileSnippet.stack &&
+                      portfolio.profileSnippet.stack.length > 0 && (
+                        <div>
+                          <p className="font-mono text-[11px] uppercase tracking-wider text-outline mb-2">
+                            Desk Stack
                           </p>
-                        )}
-                      </div>
-                    </div>
-                    <span className="font-mono text-mono-sm text-primary tabular-nums shrink-0 self-start sm:self-auto pl-14 sm:pl-0">
-                      {edu.duration}
-                    </span>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 6. Technical Skills */}
-        {hasSkills && (
-          <section id="skills" className="py-xl sm:py-2xl lg:py-section bg-surface">
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                  § 04 · Craft &amp; Tools
-                </span>
-                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                  Technical Skills
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
-                {skillGroups.map(({ key, label, Icon }) => (
-                  <div
-                    key={key}
-                    className="bg-surface-elevated rounded-sm border border-outline-variant p-lg shadow-paper flex flex-col gap-md"
-                  >
-                    <div className="flex items-center gap-sm pb-xs border-b border-outline-variant">
-                      <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
-                      <h3 className="font-display text-title-md text-on-surface">{label}</h3>
-                    </div>
-                    <div className="flex flex-wrap gap-xs">
-                      {portfolio.skills![key]!.map((skill) => (
-                        <span
-                          key={skill}
-                          className="px-md py-xs rounded-sm bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-primary/55 transition-colors duration-state-change ease-state-change"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 7. Featured Projects */}
-        {hasProjects && (
-          <section
-            id="projects"
-            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-y border-outline-variant"
-          >
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                  § 05 · Selected Works
-                </span>
-                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                  Featured Projects
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
-                {portfolio.projects!.map((project, idx) => (
-                  <article
-                    key={project.id}
-                    className="bg-surface-elevated rounded-sm border border-outline-variant overflow-hidden shadow-paper flex flex-col justify-between hover:border-primary/45 transition-colors duration-state-change ease-state-change min-w-0"
-                  >
-                    <div className="flex flex-col min-w-0">
-                      {project.imageUrl && (
-                        <img
-                          src={project.imageUrl}
-                          alt={`${project.name} preview`}
-                          className="w-full h-44 sm:h-52 object-cover border-b border-outline-variant"
-                        />
-                      )}
-                      <div className="p-md sm:p-lg flex flex-col gap-md min-w-0">
-                        <div className="flex items-start justify-between gap-sm">
-                          <h3 className="font-display text-title-lg text-on-surface break-words">{project.name}</h3>
-                          <span className="font-mono text-mono-sm text-outline shrink-0">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                        </div>
-                        <p className="font-body text-body-md text-on-surface-variant break-words">
-                          {project.description}
-                        </p>
-                        {project.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-xs">
-                            {project.tags.map((tag) => (
+                          <div className="flex flex-wrap gap-1.5">
+                            {portfolio.profileSnippet.stack.map((tech) => (
                               <span
-                                key={tag}
-                                className="px-sm py-xs rounded-sm bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface"
+                                key={tech}
+                                className="px-2.5 py-1 rounded bg-surface border border-outline-variant font-mono text-xs text-on-surface"
                               >
-                                {tag}
+                                {tech}
                               </span>
                             ))}
                           </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {(() => {
-                      const safeProjectGithub = getSafeExternalUrl(project.githubUrl);
-                      const safeProjectDemo = getSafeDemoTarget(project.liveDemoUrl);
-                      const safeExtras = (project.extraLinks ?? []).filter((l) =>
-                        Boolean(getSafeExternalUrl(l.url)),
-                      );
-                      if (!safeProjectGithub && !safeProjectDemo && safeExtras.length === 0) {
-                        return null;
-                      }
-                      return (
-                        <footer className="px-md sm:px-lg py-md bg-surface/60 border-t border-outline-variant flex flex-wrap items-center gap-md">
-                          {safeProjectGithub && (
-                            <a
-                              href={safeProjectGithub}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-xs font-label text-label-md text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change"
-                            >
-                              <GitHubIcon className="w-4 h-4" />
-                              <span>GitHub</span>
-                            </a>
-                          )}
-                          {safeProjectDemo && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (safeProjectDemo.startsWith('http')) {
-                                  window.open(safeProjectDemo, '_blank', 'noopener,noreferrer');
-                                } else {
-                                  setActiveDemoProject(project);
-                                }
-                              }}
-                              className="inline-flex items-center gap-xs font-label text-label-md text-primary hover:underline"
-                            >
-                              <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                              <span>Live Demo</span>
-                            </button>
-                          )}
-                          {safeExtras.map((extra) => {
-                            const href = getSafeExternalUrl(extra.url)!;
-                            return (
-                              <a
-                                key={href}
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-xs font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change"
-                              >
-                                <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                                <span>{extra.label}</span>
-                              </a>
-                            );
-                          })}
-                        </footer>
-                      );
-                    })()}
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 8. Certifications and Achievements */}
-        {hasCertifications && (
-          <section id="certifications" className="py-xl sm:py-2xl lg:py-section bg-surface">
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                  § 06 · Honors &amp; Credentials
-                </span>
-                <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                  Certifications &amp; Achievements
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-md sm:gap-lg items-stretch">
-                {portfolio.certifications!.map((cert) => (
-                  <article
-                    key={cert.id}
-                    className="bg-surface-elevated rounded-sm border border-outline-variant p-md sm:p-lg shadow-paper flex items-start gap-md min-w-0"
-                  >
-                    <span className="w-10 h-10 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                      {renderCertificationIcon(cert.icon)}
-                    </span>
-                    <div className="flex flex-col gap-xs min-w-0">
-                      <h3 className="font-display text-title-md text-on-surface break-words">{cert.title}</h3>
-                      {cert.issuer && (
-                        <p className="font-body text-body-sm text-on-surface-variant break-words">{cert.issuer}</p>
+                        </div>
                       )}
-                      {(() => {
-                        const validCertLinks = (cert.links ?? []).filter((l) =>
-                          Boolean(getSafeExternalUrl(l.url)),
-                        );
-                        if (validCertLinks.length === 0) return null;
-                        return (
-                          <div className="flex flex-wrap items-center gap-xs pt-xs">
-                            {validCertLinks.map((link) => {
-                              const href = getSafeExternalUrl(link.url)!;
-                              return (
-                                <a
-                                  key={href}
-                                  href={href}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
-                                >
-                                  <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                  <span>{link.label}</span>
-                                </a>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
 
-        {/* 9. Contact / Correspondence */}
-        {hasContact && (
-          <section
-            id="contact"
-            className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant"
-          >
-            <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="max-w-3xl mx-auto bg-surface-elevated rounded-md border border-outline-variant p-lg sm:p-xl lg:p-2xl shadow-folio text-center flex flex-col items-center gap-lg">
-                <div className="flex flex-col gap-xs">
-                  <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
-                    § 07 · Correspondence
-                  </span>
-                  <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                    Let&apos;s Work Together
-                  </h2>
-                  <p className="font-body text-body-md text-on-surface-variant max-w-lg mx-auto">
-                    Have an engineering role, technical collaboration, or product idea in mind? Send a note directly.
-                  </p>
-                </div>
-
-                {safeEmail && (
-                  <div className="max-w-full inline-flex flex-wrap items-center justify-center gap-sm px-md py-xs rounded-sm bg-surface border border-outline-variant">
-                    <span className="font-mono text-mono-sm text-on-surface break-all">{safeEmail}</span>
-                    <button
-                      type="button"
-                      onClick={handleCopyEmail}
-                      aria-label="Copy email address"
-                      className="inline-flex items-center gap-xs text-primary font-label text-label-sm hover:underline shrink-0"
-                    >
-                      {copiedEmail ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
-                          <span className="text-success">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+                    {portfolio.sourceFile?.extractionNote && (
+                      <p className="text-xs text-on-surface-variant italic border-t border-outline-variant pt-3">
+                        {portfolio.sourceFile.extractionNote}
+                      </p>
+                    )}
+                  </aside>
                 )}
+              </div>
 
-                <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-sm sm:gap-md">
-                  {safeEmail && (
-                    <a
-                      href={`mailto:${safeEmail}`}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
-                    >
-                      <Mail className="w-4 h-4" aria-hidden="true" />
-                      <span>Send Email</span>
-                    </a>
-                  )}
-
-                  {safeLinkedinUrl && (
-                    <a
-                      href={safeLinkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
-                    >
-                      <LinkedInIcon className="w-4 h-4" />
-                      <span>LinkedIn</span>
-                    </a>
-                  )}
-
-                  {safeGithubUrl && (
-                    <a
-                      href={safeGithubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
-                    >
-                      <GitHubIcon className="w-4 h-4" />
-                      <span>GitHub</span>
-                    </a>
-                  )}
-
-                  {safeContactExtras.map((link) => {
-                    const href = getSafeExternalUrl(link.url)!;
+              {/* Dynamic Craft Focus Notes derived from extracted skills */}
+              {skillGroups.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {skillGroups.slice(0, 4).map(({ key, label }) => {
+                    const items = portfolio.skills?.[key] ?? [];
                     return (
-                      <a
-                        key={href}
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                      <div
+                        key={key}
+                        className="bg-surface-container-low border border-outline-variant rounded-lg p-4 space-y-2"
                       >
-                        <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                        <span>{link.label}</span>
-                      </a>
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-primary font-semibold">
+                          {label}
+                        </p>
+                        <p className="text-xs text-on-surface-variant leading-relaxed">
+                          {items.slice(0, 5).join(' · ')}
+                        </p>
+                      </div>
                     );
                   })}
                 </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* II · Chronicle */}
+        {hasChronicle && (
+          <section id="chronicle" className="border-b border-outline-variant py-12 sm:py-16">
+            <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 space-y-12">
+              <div className="space-y-1.5">
+                <p className="font-mono text-xs tracking-widest uppercase text-primary">
+                  Chapter II
+                </p>
+                <h2 className="font-display text-3xl sm:text-headline-lg font-bold text-on-surface">
+                  Chronicle
+                </h2>
+              </div>
+
+              {/* Work Chapters */}
+              {hasExperience && portfolio.experience && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2 text-on-surface">
+                    <Briefcase className="w-5 h-5 text-primary" />
+                    <h3 className="font-display text-xl font-bold">Work Chapters</h3>
+                  </div>
+
+                  <div className="relative pl-6 sm:pl-8 border-l-2 border-outline-variant space-y-6">
+                    {portfolio.experience.map((exp) => {
+                      const validLinks = (exp.links ?? [])
+                        .map((link) => {
+                          const safeUrl = getSafeExternalUrl(link.url);
+                          return safeUrl ? { label: link.label, url: safeUrl } : null;
+                        })
+                        .filter((item): item is { label: string; url: string } => item !== null);
+
+                      return (
+                        <article
+                          key={exp.id}
+                          className="relative diary-ruled bg-surface-container-low border border-outline-variant rounded-xl p-5 sm:p-6 shadow-sm"
+                        >
+                          <span
+                            className="absolute -left-[31px] sm:-left-[39px] top-6 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-surface"
+                            aria-hidden="true"
+                          />
+                          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-3">
+                            <div className="min-w-0">
+                              <h4 className="font-display text-lg font-bold text-on-surface break-words">
+                                {exp.role}
+                              </h4>
+                              <p className="text-sm font-semibold text-primary break-words">
+                                {exp.company}
+                              </p>
+                            </div>
+                            {exp.duration && (
+                              <span className="font-mono text-xs text-outline shrink-0">
+                                {exp.duration}
+                              </span>
+                            )}
+                          </div>
+
+                          {exp.responsibilities.length > 0 && (
+                            <ul className="space-y-2 text-sm text-on-surface-variant leading-relaxed">
+                              {exp.responsibilities.map((item, idx) => (
+                                <li key={idx} className="flex items-start gap-2.5">
+                                  <span className="text-primary mt-1.5 text-xs shrink-0">◆</span>
+                                  <span className="break-words">{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+
+                          {validLinks.length > 0 && (
+                            <div className="mt-4 pt-3 border-t border-outline-variant flex flex-wrap gap-2">
+                              {validLinks.map((link) => (
+                                <a
+                                  key={`${link.label}-${link.url}`}
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface border border-outline-variant text-xs font-medium text-primary hover:bg-primary-container transition-colors"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>{link.label}</span>
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Studies & Milestones */}
+              {hasEducation && portfolio.education && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-on-surface">
+                    <GraduationCap className="w-5 h-5 text-primary" />
+                    <h3 className="font-display text-xl font-bold">Studies & Milestones</h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {portfolio.education.map((edu) => (
+                      <article
+                        key={edu.id}
+                        className="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-2 shadow-sm"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <h4 className="font-display text-base font-bold text-on-surface break-words">
+                            {edu.degree}
+                          </h4>
+                          {edu.duration && (
+                            <span className="font-mono text-xs text-primary bg-primary-container px-2 py-0.5 rounded shrink-0">
+                              {edu.duration}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-medium text-on-surface-variant break-words">
+                          {edu.institution}
+                        </p>
+                        {edu.details && (
+                          <p className="text-xs text-outline leading-relaxed break-words">
+                            {edu.details}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Stamps & Credentials */}
+              {hasCertifications && portfolio.certifications && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-on-surface">
+                    <Award className="w-5 h-5 text-primary" />
+                    <h3 className="font-display text-xl font-bold">Stamps & Credentials</h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {portfolio.certifications.map((cert) => {
+                      const validCertLinks = (cert.links ?? [])
+                        .map((link) => {
+                          const safeUrl = getSafeExternalUrl(link.url);
+                          return safeUrl ? { label: link.label, url: safeUrl } : null;
+                        })
+                        .filter((item): item is { label: string; url: string } => item !== null);
+
+                      return (
+                        <article
+                          key={cert.id}
+                          className="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex items-start gap-3.5 shadow-sm"
+                        >
+                          <div className="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
+                            {renderCertIcon(cert.icon)}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <h4 className="font-display text-base font-bold text-on-surface break-words">
+                              {cert.title}
+                            </h4>
+                            <p className="text-xs text-on-surface-variant break-words">
+                              {cert.issuer}
+                            </p>
+                            {validCertLinks.length > 0 && (
+                              <div className="pt-2 flex flex-wrap gap-2">
+                                {validCertLinks.map((link) => (
+                                  <a
+                                    key={`${link.label}-${link.url}`}
+                                    href={link.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface border border-outline-variant text-[11px] font-medium text-primary hover:bg-primary-container transition-colors"
+                                  >
+                                    <ExternalLink className="w-3 h-3" />
+                                    <span>{link.label}</span>
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Tools on My Desk */}
+              {hasSkills && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-on-surface">
+                    <Wrench className="w-5 h-5 text-primary" />
+                    <h3 className="font-display text-xl font-bold">Tools on My Desk</h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {skillGroups.map(({ key, label }) => {
+                      const items = portfolio.skills?.[key] ?? [];
+                      return (
+                        <div
+                          key={key}
+                          className="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3"
+                        >
+                          <h4 className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
+                            {label}
+                          </h4>
+                          <div className="flex flex-wrap gap-2">
+                            {items.map((skill) => (
+                              <span
+                                key={skill}
+                                className="px-2.5 py-1 rounded bg-surface border border-outline-variant text-xs font-medium text-on-surface"
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* III · Selected Works */}
+        {hasProjects && portfolio.projects && (
+          <section id="works" className="border-b border-outline-variant py-12 sm:py-16">
+            <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+                <div className="space-y-1.5">
+                  <p className="font-mono text-xs tracking-widest uppercase text-primary">
+                    Chapter III
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-headline-lg font-bold text-on-surface">
+                    Selected Works
+                  </h2>
+                </div>
+
+                {filterTags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {filterTags.map((tag) => {
+                      const selected = activeFilterTag === tag;
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setSelectedTag(tag)}
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                            selected
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {visibleProjects.map((project) => {
+                  const safeRepoUrl = getSafeExternalUrl(project.githubUrl);
+                  const safeDemoTarget = getSafeDemoTarget(project.liveDemoUrl);
+                  const isModalDemo = Boolean(safeDemoTarget && safeDemoTarget.startsWith('#demo-'));
+                  const safeImageUrl =
+                    project.imageUrl && project.imageUrl.startsWith('/images/')
+                      ? project.imageUrl
+                      : getSafeExternalUrl(project.imageUrl);
+                  const validExtraLinks = (project.extraLinks ?? [])
+                    .map((link) => {
+                      const safeUrl = getSafeExternalUrl(link.url);
+                      return safeUrl ? { label: link.label, url: safeUrl } : null;
+                    })
+                    .filter((item): item is { label: string; url: string } => item !== null);
+
+                  return (
+                    <article
+                      key={project.id}
+                      className="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-primary/40 transition-colors"
+                    >
+                      <div>
+                        {safeImageUrl && (
+                          <div className="h-44 overflow-hidden border-b border-outline-variant bg-surface-container">
+                            <img
+                              src={safeImageUrl}
+                              alt={project.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div className="p-6 space-y-3">
+                          <h3 className="font-display text-xl font-bold text-on-surface break-words">
+                            {project.name}
+                          </h3>
+                          <p className="text-sm text-on-surface-variant leading-relaxed break-words">
+                            {project.description}
+                          </p>
+                          {project.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {project.tags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="px-2 py-0.5 rounded bg-surface border border-outline-variant font-mono text-[11px] text-on-surface-variant"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="px-6 py-4 bg-surface/60 border-t border-outline-variant flex flex-wrap items-center gap-2.5">
+                        {safeRepoUrl && (
+                          <a
+                            href={safeRepoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface text-xs font-medium text-on-surface hover:border-primary/50 hover:text-primary transition-colors"
+                          >
+                            <GitHubIcon className="w-3.5 h-3.5" />
+                            <span>Code</span>
+                          </a>
+                        )}
+
+                        {safeDemoTarget &&
+                          (isModalDemo ? (
+                            <button
+                              type="button"
+                              onClick={() => setActiveDemoProject(project)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover transition-colors"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Live Notes</span>
+                            </button>
+                          ) : (
+                            <a
+                              href={safeDemoTarget}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover transition-colors"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Live Demo</span>
+                            </a>
+                          ))}
+
+                        {validExtraLinks.map((link) => (
+                          <a
+                            key={`${link.label}-${link.url}`}
+                            href={link.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-xs font-medium text-primary hover:bg-primary-container transition-colors"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>{link.label}</span>
+                          </a>
+                        ))}
+
+                        {!safeRepoUrl && !safeDemoTarget && validExtraLinks.length === 0 && (
+                          <span className="font-mono text-[11px] text-outline">
+                            Repository link not specified in resume
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </section>
         )}
+
+        {/* IV · Write Me */}
+        {hasContact && (
+          <section id="contact" className="py-12 sm:py-16">
+            <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 space-y-8">
+              <div className="space-y-1.5">
+                <p className="font-mono text-xs tracking-widest uppercase text-primary">
+                  Chapter IV
+                </p>
+                <h2 className="font-display text-3xl sm:text-headline-lg font-bold text-on-surface">
+                  Write Me
+                </h2>
+                <p className="text-sm text-on-surface-variant max-w-xl">
+                  Leave a note on the desk or reach out directly through any verified channel below.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Direct Channels */}
+                <div className="lg:col-span-5 space-y-3">
+                  {safeEmail && (
+                    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-outline">
+                        <Mail className="w-4 h-4 text-primary" />
+                        <span>Direct Post</span>
+                      </div>
+                      <p className="font-mono text-xs sm:text-sm text-on-surface break-all">
+                        {safeEmail}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={`mailto:${safeEmail}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover transition-colors"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Send Email</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={handleCopyEmail}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface text-xs font-medium text-on-surface hover:bg-surface-container transition-colors"
+                        >
+                          {copiedEmail ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-success" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {(safeGithub || safeLinkedin || safeExtraContactLinks.length > 0) && (
+                    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-2.5">
+                      <p className="font-mono text-xs uppercase tracking-wider text-outline">
+                        Verified Profiles
+                      </p>
+                      <div className="flex flex-col gap-2">
+                        {safeGithub && (
+                          <a
+                            href={safeGithub}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center justify-between px-3 py-2 rounded bg-surface border border-outline-variant text-sm text-on-surface hover:border-primary/40 hover:text-primary transition-colors"
+                          >
+                            <span className="flex items-center gap-2">
+                              <GitHubIcon className="w-4 h-4" />
+                              <span>GitHub</span>
+                            </span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        {safeLinkedin && (
+                          <a
+                            href={safeLinkedin}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center justify-between px-3 py-2 rounded bg-surface border border-outline-variant text-sm text-on-surface hover:border-primary/40 hover:text-primary transition-colors"
+                          >
+                            <span className="flex items-center gap-2">
+                              <LinkedInIcon className="w-4 h-4" />
+                              <span>LinkedIn</span>
+                            </span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        {safeExtraContactLinks.map((link) => (
+                          <a
+                            key={`${link.label}-${link.url}`}
+                            href={link.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center justify-between px-3 py-2 rounded bg-surface border border-outline-variant text-sm text-on-surface hover:border-primary/40 hover:text-primary transition-colors"
+                          >
+                            <span className="truncate">{link.label}</span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Correspondence Card */}
+                <form
+                  onSubmit={handleSendNote}
+                  className="lg:col-span-7 diary-ruled bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+                    <span className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
+                      Correspondence Note
+                    </span>
+                    <Send className="w-4 h-4 text-primary" />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="block space-y-1">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-outline">
+                        Your Name
+                      </span>
+                      <input
+                        type="text"
+                        value={noteForm.sender}
+                        onChange={(e) => setNoteForm((prev) => ({ ...prev, sender: e.target.value }))}
+                        placeholder="Reader or Recruiter"
+                        className="w-full rounded border-outline-variant bg-surface text-sm text-on-surface placeholder:text-outline/70 focus:border-primary focus:ring-primary"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-outline">
+                        Subject
+                      </span>
+                      <input
+                        type="text"
+                        value={noteForm.subject}
+                        onChange={(e) =>
+                          setNoteForm((prev) => ({ ...prev, subject: e.target.value }))
+                        }
+                        placeholder="Project or opportunity"
+                        className="w-full rounded border-outline-variant bg-surface text-sm text-on-surface placeholder:text-outline/70 focus:border-primary focus:ring-primary"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-outline">
+                      Message
+                    </span>
+                    <textarea
+                      rows={4}
+                      required
+                      value={noteForm.message}
+                      onChange={(e) =>
+                        setNoteForm((prev) => ({ ...prev, message: e.target.value }))
+                      }
+                      placeholder={`Write a quick note for ${portfolio.name}...`}
+                      className="w-full rounded border-outline-variant bg-surface text-sm text-on-surface placeholder:text-outline/70 focus:border-primary focus:ring-primary"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>{safeEmail ? 'Compose in Mail App' : 'Copy Note to Clipboard'}</span>
+                    </button>
+
+                    {noteStatus === 'sent' && (
+                      <span className="text-xs font-medium text-success">
+                        Opening your mail app with this note.
+                      </span>
+                    )}
+                    {noteStatus === 'copied' && (
+                      <span className="text-xs font-medium text-success">
+                        Note copied to clipboard.
+                      </span>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Diary Colophon Footer */}
+        <footer className="mt-auto border-t border-outline-variant bg-surface-container-low px-5 sm:px-8 lg:px-10 py-6">
+          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-on-surface-variant">
+            <p className="font-mono">
+              © {CURRENT_YEAR} {portfolio.name} · Bound by Portfolify
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              {safeGithub && (
+                <a
+                  href={safeGithub}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-primary transition-colors"
+                >
+                  GitHub
+                </a>
+              )}
+              {safeLinkedin && (
+                <a
+                  href={safeLinkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-primary transition-colors"
+                >
+                  LinkedIn
+                </a>
+              )}
+              <Link to="/" className="text-primary font-semibold hover:underline">
+                Create Your Folio →
+              </Link>
+            </div>
+          </div>
+        </footer>
       </main>
 
-      {/* 10. Colophon Footer */}
-      <footer
-        className={`bg-surface-elevated border-t border-outline-variant pt-xl ${
-          showBackBar ? 'pb-20 sm:pb-xl' : 'pb-xl'
-        }`}
-      >
-        <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl flex flex-col sm:flex-row items-center justify-between gap-md text-center sm:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-xs sm:gap-sm">
-            <span className="font-display text-title-md text-on-surface">{portfolio.name}</span>
-            <span className="font-mono text-body-sm text-on-surface-variant">
-              © 2026 {portfolio.name}. All rights reserved.
-            </span>
-          </div>
-          <div className="flex items-center justify-center gap-lg">
-            {safeGithubUrl && (
-              <a
-                href={safeGithubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-label text-body-sm text-on-surface-variant hover:text-primary"
-              >
-                GitHub
-              </a>
-            )}
-            {safeLinkedinUrl && (
-              <a
-                href={safeLinkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-label text-body-sm text-on-surface-variant hover:text-primary"
-              >
-                LinkedIn
-              </a>
-            )}
-            {safeEmail && (
-              <a
-                href={`mailto:${safeEmail}`}
-                className="font-label text-body-sm text-on-surface-variant hover:text-primary"
-              >
-                Email
-              </a>
-            )}
-          </div>
-        </div>
-      </footer>
+      {/* Discreet Floating Bookmark Controls */}
+      <div className="fixed bottom-4 right-4 z-30 flex items-center gap-2 bg-surface-container-low/95 backdrop-blur-md border border-outline-variant rounded-full px-3 py-1.5 shadow-md">
+        <Link
+          to="/preview"
+          className="text-xs font-medium text-on-surface-variant hover:text-on-surface px-2 py-1"
+        >
+          Folio Preview
+        </Link>
+        <span className="w-px h-3.5 bg-outline-variant" aria-hidden="true" />
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-hover px-2 py-1"
+        >
+          <Upload className="w-3.5 h-3.5" />
+          <span>Upload Resume</span>
+        </Link>
+      </div>
 
-      {/* Discreet Bookmark Ribbon Switcher back to Portfolify Preview / Home */}
-      {showBackBar && (
-        <div className="fixed bottom-sm sm:bottom-md left-md right-md sm:left-auto sm:right-md z-40 flex items-center justify-between sm:justify-start gap-xs bg-surface-elevated border border-outline-variant rounded-sm px-md py-xs shadow-folio">
-          <div className="flex items-center gap-xs min-w-0">
-            <Link
-              to="/preview"
-              className="inline-flex items-center gap-xs font-label text-label-sm text-primary hover:underline truncate"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Folio Preview</span>
-            </Link>
-            <span className="text-outline-variant shrink-0" aria-hidden="true">
-              ·
-            </span>
-            <Link
-              to="/"
-              className="font-label text-label-sm text-on-surface-variant hover:text-on-surface whitespace-nowrap"
-            >
-              Upload Resume
-            </Link>
-          </div>
-          <button
-            type="button"
-            aria-label="Dismiss navigation bar"
-            onClick={() => setShowBackBar(false)}
-            className="ml-xs text-outline hover:text-on-surface shrink-0"
-          >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {/* Project Live Demo Modal */}
+      {/* Live Demo Notes Modal */}
       {activeDemoProject && (
         <div
+          className="fixed inset-0 z-50 bg-[#17120E]/60 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="demo-modal-title"
-          className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-md"
           onClick={() => setActiveDemoProject(null)}
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-elevated rounded-md border border-outline-variant shadow-folio flex flex-col"
+            className="bg-surface border border-outline-variant rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <header className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">
+            <div className="flex items-start justify-between gap-3 border-b border-outline-variant pb-3">
               <div>
-                <h3 id="demo-modal-title" className="font-display text-title-lg text-on-surface">
-                  {activeDemoProject.name} — Live Preview
-                </h3>
-                <p className="font-mono text-mono-sm text-on-surface-variant">
-                  {activeDemoProject.tags.join(' · ')}
+                <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
+                  Work Notes
                 </p>
+                <h3
+                  id="demo-modal-title"
+                  className="font-display text-xl font-bold text-on-surface"
+                >
+                  {activeDemoProject.name}
+                </h3>
               </div>
               <button
                 type="button"
-                aria-label="Close live demo preview"
                 onClick={() => setActiveDemoProject(null)}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-sm border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
+                aria-label="Close modal"
+                className="p-1.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-4 h-4" />
               </button>
-            </header>
+            </div>
 
-            {activeDemoProject.imageUrl && (
-              <img
-                src={activeDemoProject.imageUrl}
-                alt={`${activeDemoProject.name} live demo`}
-                className="w-full max-h-80 object-cover border-b border-outline-variant"
-              />
+            <p className="text-sm text-on-surface leading-relaxed">
+              {activeDemoProject.demoNotes || activeDemoProject.description}
+            </p>
+
+            {activeDemoProject.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeDemoProject.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-mono text-xs text-on-surface-variant"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
             )}
 
-            <div className="p-lg flex flex-col gap-md">
-              <p className="font-body text-body-md text-on-surface-variant">
-                {activeDemoProject.demoNotes ?? activeDemoProject.description}
-              </p>
-              <div className="flex flex-wrap items-center justify-end gap-sm pt-sm border-t border-outline-variant">
-                {getSafeExternalUrl(activeDemoProject.githubUrl) && (
-                  <a
-                    href={getSafeExternalUrl(activeDemoProject.githubUrl)!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-xs px-lg py-sm rounded-sm border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container-low"
-                  >
-                    <GitHubIcon className="w-4 h-4" />
-                    <span>View Source on GitHub</span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setActiveDemoProject(null)}
-                  className="inline-flex items-center gap-xs px-lg py-sm rounded-sm bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover"
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-outline-variant">
+              {getSafeExternalUrl(activeDemoProject.githubUrl) && (
+                <a
+                  href={getSafeExternalUrl(activeDemoProject.githubUrl)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-outline-variant text-xs font-semibold text-on-surface hover:border-primary/40"
                 >
-                  <span>Close Preview</span>
-                </button>
-              </div>
+                  <GitHubIcon className="w-3.5 h-3.5" />
+                  <span>View Repository</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveDemoProject(null)}
+                className="px-4 py-2 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
