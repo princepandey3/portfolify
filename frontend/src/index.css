@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html,
+  body {
+    background-color: #faf6ee;
+    color: #261f18;
+  }
+
+  *,
+  ::before,
+  ::after {
+    --tw-ring-color: rgba(154, 52, 18, 0.35);
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: #9a3412 !important;
+    --tw-ring-color: rgba(154, 52, 18, 0.25) !important;
+  }
+}
+
 @layer utilities {
   .diary-ruled {
     background-image: repeating-linear-gradient(

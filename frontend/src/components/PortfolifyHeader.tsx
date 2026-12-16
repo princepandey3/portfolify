@@ -122,15 +122,15 @@ export function PortfolifyHeader({ variant, onGetStarted }: PortfolifyHeaderProp
           >
             Editions
           </a>
+          <Link
+            to="/portfolio"
+            className="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change whitespace-nowrap"
+          >
+            Sample Journal
+          </Link>
         </nav>
 
         <div className="flex items-center gap-xs sm:gap-sm shrink-0">
-          <Link
-            to="/portfolio"
-            className="hidden sm:inline-flex items-center justify-center gap-xs px-md py-sm rounded bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container transition-colors duration-state-change ease-state-change whitespace-nowrap"
-          >
-            <span>Sample Journal</span>
-          </Link>
           <button
             type="button"
             onClick={() => {
