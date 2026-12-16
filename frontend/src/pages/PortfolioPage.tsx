@@ -4,12 +4,14 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Bookmark,
   Check,
   ChevronRight,
   Code2,
   Copy,
   Database,
   ExternalLink,
+  Feather,
   GraduationCap,
   Layout,
   Mail,
@@ -72,7 +74,7 @@ export function PortfolioPage() {
   useEffect(() => {
     document.title = portfolio.role
       ? `${portfolio.name} — ${portfolio.role}`
-      : `${portfolio.name} — Portfolio`;
+      : `${portfolio.name} — Personal Folio`;
   }, [portfolio.name, portfolio.role]);
 
   const safeEmail = getSafeEmail(portfolio.contact?.email);
@@ -121,9 +123,9 @@ export function PortfolioPage() {
   };
 
   const handleCopyEmail = async () => {
-    if (!portfolio.contact?.email) return;
+    if (!safeEmail) return;
     try {
-      await navigator.clipboard.writeText(portfolio.contact.email);
+      await navigator.clipboard.writeText(safeEmail);
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
@@ -139,8 +141,8 @@ export function PortfolioPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased overflow-x-hidden">
-      {/* 1. Sticky Navbar */}
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+      {/* 1. Sticky Classic Folio Navbar */}
+      <header className="sticky top-0 z-30 bg-surface-elevated border-b border-outline-variant">
         <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl h-16 flex items-center justify-between gap-sm sm:gap-md">
           <a
             href="#top"
@@ -150,7 +152,7 @@ export function PortfolioPage() {
             }}
             className="flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded min-w-0"
           >
-            <span className="font-title text-title-md sm:text-title-lg text-on-surface tracking-tight truncate">
+            <span className="font-display text-title-md sm:text-title-lg text-on-surface tracking-tight truncate">
               {brandParts.length > 1 ? (
                 <>
                   {brandParts[0]}
@@ -189,7 +191,7 @@ export function PortfolioPage() {
                   e.preventDefault();
                   scrollToSection('contact');
                 }}
-                className="inline-flex items-center justify-center gap-sm px-md sm:px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md sm:text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-sm px-md sm:px-lg py-sm rounded-sm bg-primary text-on-primary font-label text-label-md sm:text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0 whitespace-nowrap"
               >
                 <span>Let&apos;s Connect</span>
               </a>
@@ -201,7 +203,7 @@ export function PortfolioPage() {
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {mobileMenuOpen ? (
                   <X className="w-5 h-5" aria-hidden="true" />
@@ -217,7 +219,7 @@ export function PortfolioPage() {
         {mobileMenuOpen && navItems.length > 0 && (
           <nav
             aria-label="Mobile navigation"
-            className="lg:hidden border-t border-outline-variant bg-surface px-md sm:px-lg py-md flex flex-col gap-sm"
+            className="lg:hidden border-t border-outline-variant bg-surface-elevated px-md sm:px-lg py-md flex flex-col gap-sm"
           >
             {navItems.map((item) => (
               <a
@@ -270,28 +272,31 @@ export function PortfolioPage() {
           </div>
         )}
 
-        {/* 2. Hero (Split Layout) */}
+        {/* 2. Hero (Split Editorial Folio Layout) */}
         <section className="py-xl sm:py-2xl lg:py-section bg-surface surface-enter-anim">
           <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
               {/* Left: Typography & CTAs */}
               <div className="lg:col-span-7 min-w-0 flex flex-col items-start gap-md sm:gap-lg">
                 <div className="flex flex-col gap-xs max-w-full">
-                  <span className="font-mono text-mono-sm text-primary tracking-wider">HELLO, I&apos;M</span>
+                  <span className="inline-flex items-center gap-xs font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                    <Feather className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>HELLO, I&apos;M</span>
+                  </span>
                   <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface break-words">
                     {portfolio.name}
                   </h1>
                   {portfolio.role && (
-                    <p className="font-headline text-title-lg sm:text-headline-md text-on-surface-variant break-words">
+                    <p className="font-display italic text-title-lg sm:text-headline-md text-on-surface-variant break-words">
                       {portfolio.role}
                     </p>
                   )}
                 </div>
 
                 {portfolio.tagline && (
-                  <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant text-pretty max-w-xl">
-                    {portfolio.tagline}
-                  </p>
+                  <blockquote className="pl-md border-l-2 border-primary/50 font-body italic text-body-md sm:text-body-lg text-on-surface-variant text-pretty max-w-xl">
+                    &ldquo;{portfolio.tagline}&rdquo;
+                  </blockquote>
                 )}
 
                 <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-sm sm:gap-md pt-xs">
@@ -302,7 +307,7 @@ export function PortfolioPage() {
                         e.preventDefault();
                         scrollToSection('projects');
                       }}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <span>View My Projects</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -316,7 +321,7 @@ export function PortfolioPage() {
                         e.preventDefault();
                         scrollToSection('contact');
                       }}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-surface-elevated text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <span>Contact Me</span>
                     </a>
@@ -332,7 +337,7 @@ export function PortfolioPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${portfolio.name} on GitHub`}
-                        className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                        className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface-elevated border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change shadow-paper"
                       >
                         <GitHubIcon className="w-4 h-4" />
                       </a>
@@ -343,7 +348,7 @@ export function PortfolioPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${portfolio.name} on LinkedIn`}
-                        className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                        className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface-elevated border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors duration-state-change ease-state-change shadow-paper"
                       >
                         <LinkedInIcon className="w-4 h-4" />
                       </a>
@@ -352,98 +357,95 @@ export function PortfolioPage() {
                 )}
               </div>
 
-              {/* Right: Subtle Developer-Themed Visual */}
+              {/* Right: Classic Journal Index / Colophon Card */}
               <div className="lg:col-span-5 min-w-0">
-                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-md sm:p-lg shadow-sm flex flex-col gap-md">
+                <div className="bg-surface-container-low border border-outline-variant rounded-md p-md sm:p-lg shadow-folio flex flex-col gap-md">
                   <div className="flex items-center justify-between pb-sm border-b border-outline-variant">
                     <div className="flex items-center gap-xs" aria-hidden="true">
-                      <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
+                      <Bookmark className="w-3.5 h-3.5 text-primary" />
+                      <span className="font-mono text-mono-sm uppercase tracking-[0.12em] text-outline">
+                        Ex Libris
+                      </span>
                     </div>
-                    <span className="font-mono text-mono-sm text-on-surface-variant">developer.profile.ts</span>
+                    <span className="font-mono text-mono-sm text-secondary">folio.profile</span>
                   </div>
 
-                  <div className="bg-surface border border-outline-variant rounded-md p-md sm:p-lg font-mono text-mono-sm text-on-surface flex flex-col gap-xs overflow-x-auto whitespace-pre-wrap break-words">
-                    <p className="text-on-surface-variant">
-                      <span className="text-primary">const</span> developer = {'{'}
+                  <div className="bg-surface-elevated border border-outline-variant rounded-sm p-md sm:p-lg diary-ruled diary-margin-rule font-mono text-mono-sm text-on-surface flex flex-col gap-xs overflow-x-auto whitespace-pre-wrap break-words">
+                    <p className="text-outline uppercase tracking-[0.12em] text-label-sm pb-xs">
+                      — Author&apos;s Ledger —
                     </p>
-                    <p className="pl-md">
-                      name: <span className="text-primary">&quot;{portfolio.name}&quot;</span>,
+                    <p>
+                      <span className="text-outline">Author:</span>{' '}
+                      <span className="text-primary font-medium">{portfolio.name}</span>
                     </p>
                     {portfolio.role && (
-                      <p className="pl-md">
-                        role: <span className="text-primary">&quot;{portfolio.role}&quot;</span>,
+                      <p>
+                        <span className="text-outline">Craft:</span>{' '}
+                        <span className="text-on-surface">{portfolio.role}</span>
                       </p>
                     )}
                     {portfolio.profileSnippet?.stack && portfolio.profileSnippet.stack.length > 0 && (
-                      <p className="pl-md">
-                        stack: [
-                        {portfolio.profileSnippet.stack.map((tech, index) => (
-                          <span key={tech}>
-                            <span className="text-primary">&quot;{tech}&quot;</span>
-                            {index < portfolio.profileSnippet!.stack!.length - 1 ? ', ' : ''}
-                          </span>
-                        ))}
-                        ],
+                      <p>
+                        <span className="text-outline">Tools:</span>{' '}
+                        <span className="text-secondary">{portfolio.profileSnippet.stack.join(' · ')}</span>
                       </p>
                     )}
                     {portfolio.profileSnippet?.focus && (
-                      <p className="pl-md">
-                        focus: <span className="text-primary">&quot;{portfolio.profileSnippet.focus}&quot;</span>,
+                      <p>
+                        <span className="text-outline">Focus:</span>{' '}
+                        <span className="text-on-surface">{portfolio.profileSnippet.focus}</span>
                       </p>
                     )}
                     {portfolio.profileSnippet?.openToOpportunities !== undefined && (
-                      <p className="pl-md">
-                        openToOpportunities:{' '}
+                      <p>
+                        <span className="text-outline">Status:</span>{' '}
                         <span className="text-success">
-                          {portfolio.profileSnippet.openToOpportunities ? 'true' : 'false'}
+                          {portfolio.profileSnippet.openToOpportunities ? 'Open to new chapters' : 'In residence'}
                         </span>
                       </p>
                     )}
-                    <p className="text-on-surface-variant">{'};'}</p>
                   </div>
 
                   {(portfolio.heroStats?.length || hasExperience || hasProjects || hasSkills) && (
-                    <div className="grid grid-cols-3 gap-sm">
+                    <div className="grid grid-cols-3 gap-xs sm:gap-sm">
                       {portfolio.heroStats ? (
                         portfolio.heroStats.map((stat) => (
                           <div
                             key={stat.label}
-                            className="p-sm rounded bg-surface border border-outline-variant text-center"
+                            className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper"
                           >
-                            <p className="font-title text-title-md text-on-surface tabular-nums">{stat.value}</p>
-                            <p className="font-body text-body-sm text-on-surface-variant">{stat.label}</p>
+                            <p className="font-display text-title-md text-on-surface tabular-nums">{stat.value}</p>
+                            <p className="font-label text-body-sm text-on-surface-variant">{stat.label}</p>
                           </div>
                         ))
                       ) : (
                         <>
                           {hasExperience && (
-                            <div className="p-sm rounded bg-surface border border-outline-variant text-center">
-                              <p className="font-title text-title-md text-on-surface tabular-nums">
+                            <div className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper">
+                              <p className="font-display text-title-md text-on-surface tabular-nums">
                                 {portfolio.experience!.length}
                               </p>
-                              <p className="font-body text-body-sm text-on-surface-variant">
+                              <p className="font-label text-body-sm text-on-surface-variant">
                                 {portfolio.experience!.length === 1 ? 'Role' : 'Roles'}
                               </p>
                             </div>
                           )}
                           {hasProjects && (
-                            <div className="p-sm rounded bg-surface border border-outline-variant text-center">
-                              <p className="font-title text-title-md text-on-surface tabular-nums">
+                            <div className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper">
+                              <p className="font-display text-title-md text-on-surface tabular-nums">
                                 {portfolio.projects!.length}
                               </p>
-                              <p className="font-body text-body-sm text-on-surface-variant">
+                              <p className="font-label text-body-sm text-on-surface-variant">
                                 {portfolio.projects!.length === 1 ? 'Project' : 'Projects'}
                               </p>
                             </div>
                           )}
                           {hasSkills && (
-                            <div className="p-sm rounded bg-surface border border-outline-variant text-center">
-                              <p className="font-title text-title-md text-on-surface tabular-nums">
+                            <div className="p-sm rounded-sm bg-surface-elevated border border-outline-variant text-center shadow-paper">
+                              <p className="font-display text-title-md text-on-surface tabular-nums">
                                 {totalSkillsCount}
                               </p>
-                              <p className="font-body text-body-sm text-on-surface-variant">Skills</p>
+                              <p className="font-label text-body-sm text-on-surface-variant">Skills</p>
                             </div>
                           )}
                         </>
@@ -465,12 +467,14 @@ export function PortfolioPage() {
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg lg:gap-xl items-start">
                 <div className="lg:col-span-4 min-w-0 flex flex-col gap-xs">
-                  <span className="font-mono text-mono-sm text-primary">ABOUT ME</span>
+                  <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                    § 01 · Preface
+                  </span>
                   <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
-                    Engineering with clarity and craft
+                    About Me
                   </h2>
                 </div>
-                <div className="lg:col-span-8 min-w-0 flex flex-col gap-md max-w-prose">
+                <div className="lg:col-span-8 min-w-0 bg-surface-elevated border border-outline-variant rounded-sm p-lg sm:p-xl shadow-paper diary-margin-rule flex flex-col gap-md max-w-prose">
                   {portfolio.summary!.map((paragraph, idx) => (
                     <p
                       key={idx}
@@ -489,12 +493,14 @@ export function PortfolioPage() {
           </section>
         )}
 
-        {/* 4. Professional Experience (Vertical Timeline) */}
+        {/* 4. Professional Experience (Diary Chronicle Timeline) */}
         {hasExperience && (
           <section id="experience" className="py-xl sm:py-2xl lg:py-section bg-surface">
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm text-primary">EXPERIENCE</span>
+                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                  § 02 · Chronicle
+                </span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Professional Experience
                 </h2>
@@ -504,20 +510,20 @@ export function PortfolioPage() {
                 {portfolio.experience!.map((item, idx) => (
                   <article
                     key={item.id}
-                    className="relative bg-surface rounded-md border border-outline-variant p-md sm:p-xl shadow-sm flex flex-col gap-md hover:border-primary/40 transition-colors duration-state-change ease-state-change min-w-0"
+                    className="relative bg-surface-elevated rounded-sm border border-outline-variant p-md sm:p-xl shadow-paper flex flex-col gap-md hover:border-primary/45 transition-colors duration-state-change ease-state-change min-w-0"
                   >
                     <span
                       className={`absolute -left-[24px] sm:-left-[40px] top-7 sm:top-8 w-3.5 h-3.5 rounded-full border-2 border-surface ${
-                        idx === 0 ? 'bg-primary' : 'bg-outline-variant'
+                        idx === 0 ? 'bg-primary' : 'bg-secondary/60'
                       }`}
                       aria-hidden="true"
                     />
-                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
+                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-xs pb-sm border-b border-outline-variant">
                       <div className="min-w-0">
-                        <h3 className="font-title text-title-lg text-on-surface break-words">{item.role}</h3>
-                        <p className="font-title text-title-md text-primary break-words">{item.company}</p>
+                        <h3 className="font-display text-title-lg text-on-surface break-words">{item.role}</h3>
+                        <p className="font-body italic text-title-md text-primary break-words">{item.company}</p>
                       </div>
-                      <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">
+                      <span className="font-mono text-mono-sm text-secondary tabular-nums shrink-0">
                         {item.duration}
                       </span>
                     </header>
@@ -526,7 +532,7 @@ export function PortfolioPage() {
                       <ul className="flex flex-col gap-sm text-on-surface-variant">
                         {item.responsibilities.map((resp, rIdx) => (
                           <li key={rIdx} className="flex items-start gap-sm min-w-0">
-                            <ChevronRight className="w-4 h-4 text-primary mt-1 shrink-0" aria-hidden="true" />
+                            <ChevronRight className="w-4 h-4 text-primary mt-1.5 shrink-0" aria-hidden="true" />
                             <span className="font-body text-body-md break-words min-w-0">{resp}</span>
                           </li>
                         ))}
@@ -546,7 +552,7 @@ export function PortfolioPage() {
                                 href={href}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
+                                className="inline-flex items-center gap-xs px-md py-xs rounded-sm bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
                               >
                                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                 <span>{link.label}</span>
@@ -571,7 +577,9 @@ export function PortfolioPage() {
           >
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="flex flex-col gap-xs mb-xl">
-                <span className="font-mono text-mono-sm text-primary">EDUCATION</span>
+                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                  § 03 · Academic Record
+                </span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">Education</h2>
               </div>
 
@@ -579,17 +587,17 @@ export function PortfolioPage() {
                 {portfolio.education!.map((edu) => (
                   <article
                     key={edu.id}
-                    className="bg-surface rounded-md border border-outline-variant p-md sm:p-xl shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-md"
+                    className="bg-surface-elevated rounded-sm border border-outline-variant p-md sm:p-xl shadow-paper flex flex-col sm:flex-row sm:items-start justify-between gap-md diary-margin-rule"
                   >
                     <div className="flex items-start gap-md min-w-0">
-                      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                         <GraduationCap className="w-5 h-5" aria-hidden="true" />
                       </span>
                       <div className="flex flex-col gap-xs min-w-0">
-                        <h3 className="font-title text-title-md sm:text-title-lg text-on-surface break-words">
+                        <h3 className="font-display text-title-md sm:text-title-lg text-on-surface break-words">
                           {edu.degree}
                         </h3>
-                        <p className="font-title text-body-md sm:text-title-md text-on-surface-variant break-words">
+                        <p className="font-body italic text-body-md sm:text-title-md text-on-surface-variant break-words">
                           {edu.institution}
                         </p>
                         {edu.details && (
@@ -614,7 +622,9 @@ export function PortfolioPage() {
           <section id="skills" className="py-xl sm:py-2xl lg:py-section bg-surface">
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm text-primary">SKILLS</span>
+                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                  § 04 · Craft &amp; Tools
+                </span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Technical Skills
                 </h2>
@@ -624,17 +634,17 @@ export function PortfolioPage() {
                 {skillGroups.map(({ key, label, Icon }) => (
                   <div
                     key={key}
-                    className="bg-surface-container-low rounded-md border border-outline-variant p-lg flex flex-col gap-md"
+                    className="bg-surface-elevated rounded-sm border border-outline-variant p-lg shadow-paper flex flex-col gap-md"
                   >
-                    <div className="flex items-center gap-sm">
+                    <div className="flex items-center gap-sm pb-xs border-b border-outline-variant">
                       <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
-                      <h3 className="font-title text-title-md text-on-surface">{label}</h3>
+                      <h3 className="font-display text-title-md text-on-surface">{label}</h3>
                     </div>
                     <div className="flex flex-wrap gap-xs">
                       {portfolio.skills![key]!.map((skill) => (
                         <span
                           key={skill}
-                          className="px-md py-xs rounded-full bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-primary/50 transition-colors duration-state-change ease-state-change"
+                          className="px-md py-xs rounded-sm bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-primary/55 transition-colors duration-state-change ease-state-change"
                         >
                           {skill}
                         </span>
@@ -655,17 +665,19 @@ export function PortfolioPage() {
           >
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm text-primary">PROJECTS</span>
+                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                  § 05 · Selected Works
+                </span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Featured Projects
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
-                {portfolio.projects!.map((project) => (
+                {portfolio.projects!.map((project, idx) => (
                   <article
                     key={project.id}
-                    className="bg-surface rounded-md border border-outline-variant overflow-hidden shadow-sm flex flex-col justify-between hover:border-primary/40 transition-colors duration-state-change ease-state-change min-w-0"
+                    className="bg-surface-elevated rounded-sm border border-outline-variant overflow-hidden shadow-paper flex flex-col justify-between hover:border-primary/45 transition-colors duration-state-change ease-state-change min-w-0"
                   >
                     <div className="flex flex-col min-w-0">
                       {project.imageUrl && (
@@ -676,7 +688,12 @@ export function PortfolioPage() {
                         />
                       )}
                       <div className="p-md sm:p-lg flex flex-col gap-md min-w-0">
-                        <h3 className="font-title text-title-lg text-on-surface break-words">{project.name}</h3>
+                        <div className="flex items-start justify-between gap-sm">
+                          <h3 className="font-display text-title-lg text-on-surface break-words">{project.name}</h3>
+                          <span className="font-mono text-mono-sm text-outline shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        </div>
                         <p className="font-body text-body-md text-on-surface-variant break-words">
                           {project.description}
                         </p>
@@ -685,7 +702,7 @@ export function PortfolioPage() {
                             {project.tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="px-sm py-xs rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface"
+                                className="px-sm py-xs rounded-sm bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface"
                               >
                                 {tag}
                               </span>
@@ -705,7 +722,7 @@ export function PortfolioPage() {
                         return null;
                       }
                       return (
-                        <footer className="px-md sm:px-lg py-md border-t border-outline-variant flex flex-wrap items-center gap-md">
+                        <footer className="px-md sm:px-lg py-md bg-surface/60 border-t border-outline-variant flex flex-wrap items-center gap-md">
                           {safeProjectGithub && (
                             <a
                               href={safeProjectGithub}
@@ -763,7 +780,9 @@ export function PortfolioPage() {
           <section id="certifications" className="py-xl sm:py-2xl lg:py-section bg-surface">
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
               <div className="flex flex-col gap-xs mb-xl sm:mb-2xl">
-                <span className="font-mono text-mono-sm text-primary">CREDENTIALS</span>
+                <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                  § 06 · Honors &amp; Credentials
+                </span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                   Certifications &amp; Achievements
                 </h2>
@@ -773,13 +792,13 @@ export function PortfolioPage() {
                 {portfolio.certifications!.map((cert) => (
                   <article
                     key={cert.id}
-                    className="bg-surface-container-low rounded-md border border-outline-variant p-md sm:p-lg flex items-start gap-md min-w-0"
+                    className="bg-surface-elevated rounded-sm border border-outline-variant p-md sm:p-lg shadow-paper flex items-start gap-md min-w-0"
                   >
-                    <span className="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                       {renderCertificationIcon(cert.icon)}
                     </span>
                     <div className="flex flex-col gap-xs min-w-0">
-                      <h3 className="font-title text-title-md text-on-surface break-words">{cert.title}</h3>
+                      <h3 className="font-display text-title-md text-on-surface break-words">{cert.title}</h3>
                       {cert.issuer && (
                         <p className="font-body text-body-sm text-on-surface-variant break-words">{cert.issuer}</p>
                       )}
@@ -798,7 +817,7 @@ export function PortfolioPage() {
                                   href={href}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
+                                  className="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors duration-state-change ease-state-change"
                                 >
                                   <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                                   <span>{link.label}</span>
@@ -816,26 +835,28 @@ export function PortfolioPage() {
           </section>
         )}
 
-        {/* 9. Contact */}
+        {/* 9. Contact / Correspondence */}
         {hasContact && (
           <section
             id="contact"
             className="py-xl sm:py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant"
           >
             <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
-              <div className="max-w-3xl mx-auto bg-surface rounded-lg border border-outline-variant p-lg sm:p-xl lg:p-2xl shadow-sm text-center flex flex-col items-center gap-lg">
+              <div className="max-w-3xl mx-auto bg-surface-elevated rounded-md border border-outline-variant p-lg sm:p-xl lg:p-2xl shadow-folio text-center flex flex-col items-center gap-lg">
                 <div className="flex flex-col gap-xs">
-                  <span className="font-mono text-mono-sm text-primary">CONTACT</span>
+                  <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                    § 07 · Correspondence
+                  </span>
                   <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                     Let&apos;s Work Together
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant max-w-lg mx-auto">
-                    Have an engineering role, technical collaboration, or product idea in mind? Reach out directly.
+                    Have an engineering role, technical collaboration, or product idea in mind? Send a note directly.
                   </p>
                 </div>
 
                 {safeEmail && (
-                  <div className="max-w-full inline-flex flex-wrap items-center justify-center gap-sm px-md py-xs rounded-full bg-surface-container-low border border-outline-variant">
+                  <div className="max-w-full inline-flex flex-wrap items-center justify-center gap-sm px-md py-xs rounded-sm bg-surface border border-outline-variant">
                     <span className="font-mono text-mono-sm text-on-surface break-all">{safeEmail}</span>
                     <button
                       type="button"
@@ -862,7 +883,7 @@ export function PortfolioPage() {
                   {safeEmail && (
                     <a
                       href={`mailto:${safeEmail}`}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
                       <span>Send Email</span>
@@ -874,7 +895,7 @@ export function PortfolioPage() {
                       href={safeLinkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
                     >
                       <LinkedInIcon className="w-4 h-4" />
                       <span>LinkedIn</span>
@@ -886,7 +907,7 @@ export function PortfolioPage() {
                       href={safeGithubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
                     >
                       <GitHubIcon className="w-4 h-4" />
                       <span>GitHub</span>
@@ -901,7 +922,7 @@ export function PortfolioPage() {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
                       >
                         <ExternalLink className="w-4 h-4" aria-hidden="true" />
                         <span>{link.label}</span>
@@ -915,16 +936,16 @@ export function PortfolioPage() {
         )}
       </main>
 
-      {/* 10. Footer */}
+      {/* 10. Colophon Footer */}
       <footer
-        className={`bg-surface border-t border-outline-variant pt-xl ${
+        className={`bg-surface-elevated border-t border-outline-variant pt-xl ${
           showBackBar ? 'pb-20 sm:pb-xl' : 'pb-xl'
         }`}
       >
         <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl flex flex-col sm:flex-row items-center justify-between gap-md text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-xs sm:gap-sm">
-            <span className="font-title text-title-md text-on-surface">{portfolio.name}</span>
-            <span className="font-body text-body-sm text-on-surface-variant">
+            <span className="font-display text-title-md text-on-surface">{portfolio.name}</span>
+            <span className="font-mono text-body-sm text-on-surface-variant">
               © 2026 {portfolio.name}. All rights reserved.
             </span>
           </div>
@@ -934,7 +955,7 @@ export function PortfolioPage() {
                 href={safeGithubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary"
+                className="font-label text-body-sm text-on-surface-variant hover:text-primary"
               >
                 GitHub
               </a>
@@ -944,7 +965,7 @@ export function PortfolioPage() {
                 href={safeLinkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary"
+                className="font-label text-body-sm text-on-surface-variant hover:text-primary"
               >
                 LinkedIn
               </a>
@@ -952,7 +973,7 @@ export function PortfolioPage() {
             {safeEmail && (
               <a
                 href={`mailto:${safeEmail}`}
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary"
+                className="font-label text-body-sm text-on-surface-variant hover:text-primary"
               >
                 Email
               </a>
@@ -961,16 +982,16 @@ export function PortfolioPage() {
         </div>
       </footer>
 
-      {/* Discreet Floating Switcher back to Portfolify Preview / Home */}
+      {/* Discreet Bookmark Ribbon Switcher back to Portfolify Preview / Home */}
       {showBackBar && (
-        <div className="fixed bottom-sm sm:bottom-md left-md right-md sm:left-auto sm:right-md z-40 flex items-center justify-between sm:justify-start gap-xs bg-surface border border-outline-variant rounded-full px-md py-xs shadow-md">
+        <div className="fixed bottom-sm sm:bottom-md left-md right-md sm:left-auto sm:right-md z-40 flex items-center justify-between sm:justify-start gap-xs bg-surface-elevated border border-outline-variant rounded-sm px-md py-xs shadow-folio">
           <div className="flex items-center gap-xs min-w-0">
             <Link
               to="/preview"
               className="inline-flex items-center gap-xs font-label text-label-sm text-primary hover:underline truncate"
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Portfolify Preview</span>
+              <span className="truncate">Folio Preview</span>
             </Link>
             <span className="text-outline-variant shrink-0" aria-hidden="true">
               ·
@@ -984,7 +1005,7 @@ export function PortfolioPage() {
           </div>
           <button
             type="button"
-            aria-label="Dismiss navigation pill"
+            aria-label="Dismiss navigation bar"
             onClick={() => setShowBackBar(false)}
             className="ml-xs text-outline hover:text-on-surface shrink-0"
           >
@@ -1003,13 +1024,13 @@ export function PortfolioPage() {
           onClick={() => setActiveDemoProject(null)}
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface rounded-lg border border-outline-variant shadow-lg flex flex-col"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-elevated rounded-md border border-outline-variant shadow-folio flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <header className="px-lg py-md border-b border-outline-variant flex items-center justify-between gap-md">
               <div>
-                <h3 id="demo-modal-title" className="font-title text-title-lg text-on-surface">
-                  {activeDemoProject.name} — Interactive Preview
+                <h3 id="demo-modal-title" className="font-display text-title-lg text-on-surface">
+                  {activeDemoProject.name} — Live Preview
                 </h3>
                 <p className="font-mono text-mono-sm text-on-surface-variant">
                   {activeDemoProject.tags.join(' · ')}
@@ -1019,7 +1040,7 @@ export function PortfolioPage() {
                 type="button"
                 aria-label="Close live demo preview"
                 onClick={() => setActiveDemoProject(null)}
-                className="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-sm border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1043,7 +1064,7 @@ export function PortfolioPage() {
                     href={getSafeExternalUrl(activeDemoProject.githubUrl)!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-xs px-lg py-sm rounded border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container-low"
+                    className="inline-flex items-center gap-xs px-lg py-sm rounded-sm border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container-low"
                   >
                     <GitHubIcon className="w-4 h-4" />
                     <span>View Source on GitHub</span>
@@ -1052,7 +1073,7 @@ export function PortfolioPage() {
                 <button
                   type="button"
                   onClick={() => setActiveDemoProject(null)}
-                  className="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover"
+                  className="inline-flex items-center gap-xs px-lg py-sm rounded-sm bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover"
                 >
                   <span>Close Preview</span>
                 </button>

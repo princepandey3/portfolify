@@ -2,19 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowRight,
-  Briefcase,
+  BookOpen,
   Check,
   CloudUpload,
-  Cpu,
+  Feather,
   FileSearch,
   FileText,
   FolderOpen,
-  Globe,
   LayoutTemplate,
   MonitorSmartphone,
   Sparkles,
   UploadCloud,
-  Wand2,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PortfolifyHeader } from '../components/PortfolifyHeader';
@@ -37,7 +35,7 @@ export function LandingPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Portfolify — AI Resume to Portfolio Generator';
+    document.title = 'Portfolify — Turn Your Resume Into a Personal Folio';
   }, []);
 
   useEffect(() => {
@@ -97,28 +95,33 @@ export function LandingPage() {
           <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
               <div className="lg:col-span-6 min-w-0 flex flex-col items-start gap-md sm:gap-lg">
+                <span className="inline-flex items-center gap-xs font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                  <Feather className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Personal Folio Press</span>
+                </span>
+
                 <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
-                  Your Resume Deserves <span className="text-primary">More Than a PDF</span>.
+                  Your Career Story Deserves <span className="italic text-primary">More Than a PDF</span>.
                 </h1>
 
                 <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant text-pretty max-w-xl">
-                  Transform your resume into a stunning professional portfolio website in seconds. Just upload your
-                  resume and let AI do the rest.
+                  Transform your static resume into a warm, timeless personal portfolio written like a curated journal—in
+                  seconds, with zero manual entry.
                 </p>
 
                 <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-sm sm:gap-md pt-xs">
                   <button
                     type="button"
                     onClick={scrollToUpload}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                   >
-                    <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    <span>Generate My Portfolio</span>
+                    <Feather className="w-4 h-4" aria-hidden="true" />
+                    <span>Compose My Folio</span>
                   </button>
 
                   <a
                     href="#how-it-works"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface-elevated text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                   >
                     <span>See How It Works</span>
                     <ArrowDown className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
@@ -126,56 +129,63 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Resume-to-Portfolio Illustration */}
+              {/* Resume-to-Diary-Folio Illustration */}
               <div className="lg:col-span-6 min-w-0">
-                <div className="bg-surface-container-low border border-outline-variant rounded-lg p-md sm:p-lg shadow-sm flex flex-col gap-md">
+                <div className="bg-surface-container-low border border-outline-variant rounded-md p-md sm:p-lg shadow-folio flex flex-col gap-md">
+                  <div className="flex items-center justify-between border-b border-outline-variant pb-xs">
+                    <span className="font-mono text-mono-sm uppercase tracking-[0.12em] text-outline">
+                      Desk Edition · Transformation
+                    </span>
+                    <span className="font-mono text-mono-sm text-secondary">No. 01</span>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-11 gap-md items-center">
                     {/* Source PDF Resume Card */}
-                    <div className="sm:col-span-5 bg-surface border border-outline-variant rounded-md p-md flex flex-col gap-sm">
+                    <div className="sm:col-span-5 bg-surface-elevated border border-outline-variant rounded-sm p-md flex flex-col gap-sm shadow-paper">
                       <div className="flex items-center justify-between gap-xs pb-sm border-b border-outline-variant">
                         <div className="flex items-center gap-xs min-w-0">
                           <FileText className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                           <span className="font-mono text-mono-sm text-on-surface truncate">Resume.pdf</span>
                         </div>
-                        <span className="px-sm py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm shrink-0">
+                        <span className="px-sm py-xs rounded-sm bg-secondary-container text-on-secondary-container font-mono text-label-sm shrink-0">
                           PDF
                         </span>
                       </div>
                       <div className="flex flex-col gap-xs pt-xs">
-                        <div className="h-2.5 w-3/4 rounded-full bg-surface-container-high" />
-                        <div className="h-2 w-1/2 rounded-full bg-surface-container" />
+                        <div className="h-2.5 w-3/4 rounded-sm bg-surface-container-high" />
+                        <div className="h-2 w-1/2 rounded-sm bg-surface-container" />
                       </div>
                       <div className="flex flex-col gap-xs pt-xs">
-                        <div className="h-2 w-full rounded-full bg-surface-container" />
-                        <div className="h-2 w-5/6 rounded-full bg-surface-container" />
-                        <div className="h-2 w-4/6 rounded-full bg-surface-container" />
+                        <div className="h-2 w-full rounded-sm bg-surface-container" />
+                        <div className="h-2 w-5/6 rounded-sm bg-surface-container" />
+                        <div className="h-2 w-4/6 rounded-sm bg-surface-container" />
                       </div>
                       <div className="flex flex-wrap gap-xs pt-xs">
-                        <span className="h-5 w-12 rounded bg-surface-container-low border border-outline-variant" />
-                        <span className="h-5 w-14 rounded bg-surface-container-low border border-outline-variant" />
-                        <span className="h-5 w-10 rounded bg-surface-container-low border border-outline-variant" />
+                        <span className="h-5 w-12 rounded-sm bg-surface-container-low border border-outline-variant" />
+                        <span className="h-5 w-14 rounded-sm bg-surface-container-low border border-outline-variant" />
+                        <span className="h-5 w-10 rounded-sm bg-surface-container-low border border-outline-variant" />
                       </div>
                     </div>
 
                     {/* Transformation Arrow */}
                     <div className="sm:col-span-1 flex items-center justify-center py-xs sm:py-0">
-                      <span className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                      <span className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container border border-primary/20 flex items-center justify-center">
                         <ArrowRight className="w-4 h-4 rotate-90 sm:rotate-0" aria-hidden="true" />
                       </span>
                     </div>
 
-                    {/* Generated Live Portfolio Card */}
-                    <div className="sm:col-span-5 bg-surface border border-primary/30 rounded-md overflow-hidden shadow-sm flex flex-col">
+                    {/* Generated Diary Folio Card */}
+                    <div className="sm:col-span-5 bg-surface-elevated border border-primary/35 rounded-sm overflow-hidden shadow-paper flex flex-col">
                       <div className="px-sm py-xs bg-surface-container border-b border-outline-variant flex items-center justify-between gap-xs">
                         <div className="flex items-center gap-xs" aria-hidden="true">
-                          <span className="w-2 h-2 rounded-full bg-outline-variant" />
-                          <span className="w-2 h-2 rounded-full bg-outline-variant" />
+                          <span className="w-2 h-2 rounded-full bg-primary/50" />
+                          <span className="w-2 h-2 rounded-full bg-secondary/50" />
                         </div>
                         <span className="font-mono text-mono-sm text-on-surface-variant truncate">
                           portfolify.app/maya
                         </span>
                       </div>
-                      <div className="p-md flex flex-col gap-sm">
+                      <div className="p-md diary-ruled diary-margin-rule flex flex-col gap-sm">
                         <div className="flex items-center gap-sm">
                           <img
                             src="/images/avatar_maya.jpg"
@@ -183,14 +193,16 @@ export function LandingPage() {
                             className="w-9 h-9 rounded-full object-cover border border-outline-variant shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="font-label text-label-md text-on-surface truncate">Maya Lin</p>
-                            <p className="font-body text-body-sm text-on-surface-variant truncate">Product Engineer</p>
+                            <p className="font-display text-title-md text-on-surface truncate">Maya Lin</p>
+                            <p className="font-body italic text-body-sm text-on-surface-variant truncate">
+                              Product Engineer
+                            </p>
                           </div>
                         </div>
                         <img
                           src="/images/project_telemetry.jpg"
                           alt="Generated portfolio project preview"
-                          className="w-full h-24 rounded object-cover border border-outline-variant"
+                          className="w-full h-24 rounded-sm object-cover border border-outline-variant"
                         />
                       </div>
                     </div>
@@ -216,17 +228,24 @@ export function LandingPage() {
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`bg-secondary-container border-2 border-dashed rounded-lg p-lg sm:p-xl lg:p-3xl text-center flex flex-col items-center gap-md sm:gap-lg transition-colors duration-state-change ease-state-change ${
-                  isDragging ? 'border-primary bg-primary-container/40' : 'border-primary/40'
+                className={`bg-surface-elevated border-2 border-dashed rounded-md p-lg sm:p-xl lg:p-3xl text-center flex flex-col items-center gap-md sm:gap-lg shadow-paper transition-colors duration-state-change ease-state-change ${
+                  isDragging ? 'border-primary bg-primary-container/25' : 'border-primary/35'
                 }`}
               >
-                <span className="w-14 h-14 rounded-full bg-surface text-primary border border-outline-variant shadow-sm flex items-center justify-center">
+                <span className="w-14 h-14 rounded-full bg-primary-container text-primary border border-primary/20 flex items-center justify-center">
                   <CloudUpload className="w-7 h-7" aria-hidden="true" />
                 </span>
 
                 <div className="flex flex-col gap-xs">
-                  <h2 className="font-headline text-headline-md text-on-surface">Drag and drop your resume here</h2>
-                  <p className="font-body text-body-md text-on-surface-variant">or browse files from your computer</p>
+                  <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-secondary">
+                    Manuscript Desk
+                  </span>
+                  <h2 className="font-display text-headline-lg text-on-surface">
+                    Place your resume manuscript here
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Drag &amp; drop a PDF or browse files from your desk
+                  </p>
                 </div>
 
                 <div className="flex flex-col items-center gap-md w-full max-w-md">
@@ -234,7 +253,7 @@ export function LandingPage() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <FolderOpen className="w-4 h-4" aria-hidden="true" />
                       <span>Browse Files</span>
@@ -243,7 +262,7 @@ export function LandingPage() {
                     <button
                       type="button"
                       onClick={handleTrySample}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-sm px-lg py-md rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
                     >
                       <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
                       <span>Try Sample (Alex Sharma)</span>
@@ -263,13 +282,13 @@ export function LandingPage() {
                   />
 
                   {selectedFile ? (
-                    <div className="w-full bg-surface border border-outline-variant rounded-md p-md flex flex-col sm:flex-row sm:items-center justify-between gap-md text-left">
+                    <div className="w-full bg-surface border border-outline-variant rounded-sm p-md flex flex-col sm:flex-row sm:items-center justify-between gap-md text-left">
                       <div className="flex items-center gap-sm min-w-0">
                         <FileText className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
                         <div className="min-w-0">
                           <p className="font-label text-label-md text-on-surface truncate">{selectedFile.name}</p>
                           <p className="font-mono text-mono-sm text-on-surface-variant">
-                            {formatFileSize(selectedFile.size)} · Ready
+                            {formatFileSize(selectedFile.size)} · Ready to bind
                           </p>
                         </div>
                       </div>
@@ -277,9 +296,9 @@ export function LandingPage() {
                         type="button"
                         disabled={isUploading}
                         onClick={handleGenerateFromSelectedFile}
-                        className="inline-flex items-center justify-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change ease-state-change shrink-0 disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-sm bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change ease-state-change shrink-0 disabled:opacity-60"
                       >
-                        <span>{isUploading ? 'Uploading...' : 'Generate Portfolio'}</span>
+                        <span>{isUploading ? 'Uploading...' : 'Bind Portfolio'}</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
@@ -311,49 +330,62 @@ export function LandingPage() {
         <section id="how-it-works" className="py-2xl lg:py-section bg-surface">
           <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm mb-2xl">
+              <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                Chapter I · The Process
+              </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 How It Works
               </h2>
               <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                Go from a static PDF document to a live, shareable portfolio website in three effortless steps.
+                Go from a plain PDF manuscript to a bound, shareable personal folio in three quiet steps.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex flex-col gap-md">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
-                  <UploadCloud className="w-5 h-5" aria-hidden="true" />
-                </span>
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex flex-col gap-md diary-margin-rule">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <UploadCloud className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-mono text-mono-sm text-outline">01</span>
+                </div>
                 <header>
-                  <h3 className="font-title text-title-lg text-on-surface">Upload Resume</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Submit Resume</h3>
                 </header>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Drop your existing PDF resume into Portfolify. Single-column or multi-column layouts work cleanly.
+                  Drop your existing PDF resume onto the desk. Single-column or multi-column layouts are read cleanly.
                 </p>
               </article>
 
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex flex-col gap-md">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
-                  <Cpu className="w-5 h-5" aria-hidden="true" />
-                </span>
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex flex-col gap-md diary-margin-rule">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <Feather className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-mono text-mono-sm text-outline">02</span>
+                </div>
                 <header>
-                  <h3 className="font-title text-title-lg text-on-surface">AI Extracts Information</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Curate &amp; Extract</h3>
                 </header>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Our AI parses your work history, projects, education, and skills into structured sections
-                  automatically.
+                  Our parser catalogs your work history, projects, education, embedded links, and skills into structured
+                  chapters.
                 </p>
               </article>
 
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex flex-col gap-md">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
-                  <Globe className="w-5 h-5" aria-hidden="true" />
-                </span>
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex flex-col gap-md diary-margin-rule">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <BookOpen className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-mono text-mono-sm text-outline">03</span>
+                </div>
                 <header>
-                  <h3 className="font-title text-title-lg text-on-surface">Get Your Portfolio</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Open Your Folio</h3>
                 </header>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Review your generated portfolio, customize any details, and publish a responsive website in one click.
+                  Inspect your generated folio across desktop and mobile views, and open the full responsive portfolio in
+                  one click.
                 </p>
               </article>
             </div>
@@ -364,61 +396,64 @@ export function LandingPage() {
         <section id="features" className="py-2xl lg:py-section bg-surface-container-low border-t border-outline-variant">
           <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm mb-2xl">
+              <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                Chapter II · Craftsmanship
+              </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
-                Everything you need to stand out
+                Thoughtful details on every page
               </h2>
               <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                Built to turn plain resume text into a polished web presence without manual formatting.
+                Built to turn static resume lines into an editorial web presence without manual formatting.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex items-start gap-lg">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex items-start gap-lg">
+                <span className="w-11 h-11 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                   <FileSearch className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <div className="flex flex-col gap-xs">
-                  <h3 className="font-title text-title-lg text-on-surface">Smart Resume Parsing</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Coordinate-Aware Parsing</h3>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    Accurately reads complex PDF formatting, dates, hyperlinks, and bullet points without losing context.
+                    Reads PDF lines, wrapped bullets, dates, and embedded hyperlink annotations without losing context.
                   </p>
                 </div>
               </article>
 
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex items-start gap-lg">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex items-start gap-lg">
+                <span className="w-11 h-11 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                   <LayoutTemplate className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <div className="flex flex-col gap-xs">
-                  <h3 className="font-title text-title-lg text-on-surface">Professional Portfolio Design</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Classic Literary Typography</h3>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    Clean typography, balanced whitespace, and recruiter-friendly layouts tailored to showcase your best
-                    work.
+                    Warm ivory stationery, balanced sepia rules, and bookish serif hierarchy designed for effortless
+                    reading.
                   </p>
                 </div>
               </article>
 
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex items-start gap-lg">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                  <Wand2 className="w-5 h-5" aria-hidden="true" />
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex items-start gap-lg">
+                <span className="w-11 h-11 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <div className="flex flex-col gap-xs">
-                  <h3 className="font-title text-title-lg text-on-surface">Automatic Information Extraction</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Truthful Section Handling</h3>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    Groups your experience, case studies, skills, and contact links into ready-to-publish website
-                    sections.
+                    Automatically omits sections that aren&apos;t in your resume—never inventing personal details or empty
+                    placeholders.
                   </p>
                 </div>
               </article>
 
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex items-start gap-lg">
-                <span className="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex items-start gap-lg">
+                <span className="w-11 h-11 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                   <MonitorSmartphone className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <div className="flex flex-col gap-xs">
-                  <h3 className="font-title text-title-lg text-on-surface">Responsive Portfolio Website</h3>
+                  <h3 className="font-title text-title-lg text-on-surface">Responsive Across Every Screen</h3>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    Every generated portfolio looks sharp across 1440px desktop monitors, tablets, and mobile phones.
+                    Every bound folio adapts cleanly from wide desktop monitors down to handheld mobile viewports.
                   </p>
                 </div>
               </article>
@@ -426,25 +461,28 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Pricing */}
+        {/* Pricing / Editions */}
         <section id="pricing" className="py-2xl lg:py-section bg-surface border-t border-outline-variant">
           <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl">
             <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm mb-2xl">
+              <span className="font-mono text-mono-sm uppercase tracking-[0.14em] text-primary">
+                Chapter III · Editions
+              </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
-                Simple, transparent pricing
+                Simple, transparent editions
               </h2>
               <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                Start for free and publish your portfolio in seconds. Upgrade only when you want a custom domain or code
-                export.
+                Begin for free and compose your folio in seconds. Upgrade only for custom domains or exported source.
               </p>
             </div>
 
             <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
               {/* Starter */}
-              <article className="bg-surface rounded-md border border-outline-variant p-xl shadow-sm flex flex-col justify-between gap-xl">
+              <article className="bg-surface-elevated rounded-sm border border-outline-variant p-xl shadow-paper flex flex-col justify-between gap-xl">
                 <div className="flex flex-col gap-lg">
                   <header className="flex flex-col gap-xs">
-                    <h3 className="font-title text-title-lg text-on-surface">Starter</h3>
+                    <span className="font-mono text-mono-sm uppercase tracking-[0.12em] text-outline">Edition I</span>
+                    <h3 className="font-title text-title-lg text-on-surface">Pocket Folio</h3>
                     <div className="flex items-baseline gap-xs">
                       <span className="font-display text-display-md-mobile md:text-display-md text-on-surface tabular-nums">
                         $0
@@ -452,7 +490,7 @@ export function LandingPage() {
                       <span className="font-body text-body-sm text-on-surface-variant">forever</span>
                     </div>
                     <p className="font-body text-body-md text-on-surface-variant">
-                      Everything you need to turn your PDF resume into a live portfolio.
+                      Everything needed to turn your PDF resume into a classic personal portfolio.
                     </p>
                   </header>
                   <ul className="flex flex-col gap-sm">
@@ -467,7 +505,7 @@ export function LandingPage() {
                     <li className="flex items-center gap-sm">
                       <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                       <span className="font-body text-body-md text-on-surface">
-                        Automatic AI resume parsing &amp; sync
+                        Automatic resume &amp; link extraction
                       </span>
                     </li>
                   </ul>
@@ -476,7 +514,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={scrollToUpload}
-                    className="w-full inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+                    className="w-full inline-flex items-center justify-center gap-sm px-lg py-sm rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
                   >
                     <span>Start for Free</span>
                   </button>
@@ -484,15 +522,18 @@ export function LandingPage() {
               </article>
 
               {/* Pro */}
-              <article className="bg-surface rounded-md border-2 border-primary p-xl shadow-sm flex flex-col justify-between gap-xl">
+              <article className="bg-surface-elevated rounded-sm border-2 border-primary p-xl shadow-folio flex flex-col justify-between gap-xl">
                 <div className="flex flex-col gap-lg">
                   <header className="flex flex-col gap-xs">
                     <div className="flex items-center justify-between gap-sm">
-                      <h3 className="font-title text-title-lg text-on-surface">Pro</h3>
-                      <span className="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
-                        Most Popular
+                      <span className="font-mono text-mono-sm uppercase tracking-[0.12em] text-primary">
+                        Edition II
+                      </span>
+                      <span className="px-sm py-xs rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm">
+                        Collector&apos;s Pick
                       </span>
                     </div>
+                    <h3 className="font-title text-title-lg text-on-surface">Archival Pro</h3>
                     <div className="flex items-baseline gap-xs">
                       <span className="font-display text-display-md-mobile md:text-display-md text-on-surface tabular-nums">
                         $12
@@ -500,7 +541,7 @@ export function LandingPage() {
                       <span className="font-body text-body-sm text-on-surface-variant">/ month</span>
                     </div>
                     <p className="font-body text-body-md text-on-surface-variant">
-                      For job seekers who want a custom domain, premium themes, and full code export.
+                      For engineers and writers who want a custom domain, seasonal stationery themes, and code export.
                     </p>
                   </header>
                   <ul className="flex flex-col gap-sm">
@@ -513,7 +554,7 @@ export function LandingPage() {
                     <li className="flex items-center gap-sm">
                       <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                       <span className="font-body text-body-md text-on-surface">
-                        All 12 portfolio themes &amp; color presets
+                        All 12 diary &amp; editorial theme presets
                       </span>
                     </li>
                     <li className="flex items-center gap-sm">
@@ -528,9 +569,9 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={scrollToUpload}
-                    className="w-full inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change ease-state-change"
+                    className="w-full inline-flex items-center justify-center gap-sm px-lg py-sm rounded-sm bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change ease-state-change"
                   >
-                    <span>Get Started with Pro</span>
+                    <span>Begin With Pro</span>
                   </button>
                 </footer>
               </article>
@@ -539,20 +580,20 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-surface border-t border-outline-variant py-xl sm:py-2xl">
+      <footer className="bg-surface-elevated border-t border-outline-variant py-xl sm:py-2xl">
         <div className="max-w-[1280px] mx-auto px-md sm:px-lg lg:px-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
           <div className="flex flex-col gap-sm max-w-md">
             <div className="flex items-center gap-sm">
-              <span className="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center">
-                <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center">
+                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
-              <span className="font-title text-title-md text-on-surface">Portfolify</span>
+              <span className="font-display text-title-md text-on-surface">Portfolify</span>
             </div>
             <p className="font-body text-body-sm text-on-surface-variant">
-              AI-powered Resume to Portfolio Generator. Turn your PDF resume into a modern personal website in seconds.
+              Personal Folio Press. Turn your PDF resume into a classic personal journal portfolio in seconds.
             </p>
           </div>
-          <p className="font-body text-body-sm text-on-surface-variant">© 2026 Portfolify. All rights reserved.</p>
+          <p className="font-mono text-mono-sm text-on-surface-variant">© 2026 Portfolify. All rights reserved.</p>
         </div>
       </footer>
     </div>
