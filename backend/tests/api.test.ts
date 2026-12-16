@@ -148,4 +148,51 @@ describe('Portfolify Backend API', () => {
     assert.equal(res.status, 404);
     assert.equal(res.body.error.code, 'PORTFOLIO_NOT_FOUND');
   });
+
+  it('keeps wrapped bullets intact and pairs 2-line Education entries with their institutions', async () => {
+    const wrappedPdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('Prince Pandey');
+      doc.fontSize(11).text('princr049@gmail.com | github.com/princepandey3');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Experience');
+      doc.fontSize(11).text('Full Stack Developer Intern | Apr 2026 - Jul 2026');
+      doc.text('Avyukt Core Technologies | Remote');
+      doc.text('• Engineered backend services using Node.js,');
+      doc.text('Express.js, MongoDB, and Docker across 20+ endpoints.');
+      doc.text('• Added a Redis caching layer cutting latency by 60%.');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Projects');
+      doc.fontSize(11).text('SiteInspect | Live · GitHub');
+      doc.text('React Native, React, Node.js, MongoDB');
+      doc.text('• Built an offline-first app with idempotent sync endpoints and 2 GB');
+      doc.text('RAM optimization.');
+      doc.text('AI Resume Analyzer | Live · GitHub');
+      doc.text('React, TypeScript, Express.js');
+      doc.text('• Built an ATS scoring web app via Gemini API.');
+      doc.moveDown();
+
+      doc.fontSize(14).text('Education');
+      doc.fontSize(11).text('Indian Institute of Information Technology Kota | Kota, Rajasthan');
+      doc.text('Bachelor of Technology in Computer Science and Engineering | Aug 2023 - Jun 2027');
+      doc.text('Janta Inter College | Gonda, Uttar Pradesh');
+      doc.text('Intermediate (Class XII), Science Stream | 2021');
+    });
+
+    const res = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', wrappedPdf, { filename: 'wrapped.pdf', contentType: 'application/pdf' });
+
+    assert.equal(res.status, 201);
+    assert.equal(res.body.portfolio.experience.length, 1);
+    assert.equal(res.body.portfolio.experience[0].responsibilities.length, 2);
+    assert.match(res.body.portfolio.experience[0].responsibilities[0], /Node\.js,\s+Express\.js/);
+    assert.equal(res.body.portfolio.projects.length, 2);
+    assert.equal(res.body.portfolio.projects[0].name, 'SiteInspect');
+    assert.equal(res.body.portfolio.projects[1].name, 'AI Resume Analyzer');
+    assert.equal(res.body.portfolio.education.length, 2);
+    assert.match(res.body.portfolio.education[0].institution, /Indian Institute of Information Technology Kota/);
+    assert.match(res.body.portfolio.education[1].institution, /Janta Inter College/);
+  });
 });

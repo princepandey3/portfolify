@@ -12,6 +12,9 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
     'You are a strict resume-to-portfolio structured information extractor.',
     'Extract ONLY facts explicitly present in the provided resume text and embedded links.',
     'NEVER invent, guess, or fabricate personal details, dates, employers, degrees, projects, skills, or URLs.',
+    'Keep each bullet point intact as a single sentence/string—do NOT split wrapped lines into separate bullet points.',
+    'Keep each project as a single entry (do NOT split project bullet points into separate projects).',
+    'Match each institution with its own degree and dates accurately.',
     'If a section or field is not present in the resume, omit it or return null/empty array.',
     'Return valid JSON matching this exact schema:',
     JSON.stringify({
@@ -64,7 +67,7 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
       },
     }),
     '',
-    'Embedded PDF Hyperlinks:',
+    'Embedded PDF Hyperlinks (grouped by line when available):',
     extracted.links.length > 0 ? extracted.links.join('\n') : '(none)',
     '',
     'Resume Text:',
@@ -74,6 +77,70 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
 
 function sanitizeArray<T>(val: unknown): T[] | undefined {
   return Array.isArray(val) && val.length > 0 ? (val as T[]) : undefined;
+}
+
+const unavailableModels = new Set<string>();
+
+async function callGeminiWithFallback(apiKey: string, prompt: string): Promise<string | null> {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  const candidates = Array.from(
+    new Set(
+      [
+        configured,
+        'gemini-flash-lite-latest',
+        'gemini-2.5-flash-lite',
+        'gemini-flash-latest',
+        'gemini-3-flash-preview',
+      ]
+        .filter((m): m is string => Boolean(m))
+        .filter((m) => !unavailableModels.has(m)),
+    ),
+  );
+
+  for (const model of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model,
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+          },
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+
+      if (response.status === 404) {
+        unavailableModels.add(model);
+        console.warn(`[Gemini Extractor] Model ${model} returned HTTP 404, trying fallback...`);
+        continue;
+      }
+      if (response.status === 429 || response.status >= 500) {
+        console.warn(`[Gemini Extractor] Model ${model} returned HTTP ${response.status}, trying fallback...`);
+        continue;
+      }
+      if (!response.ok) {
+        console.warn(`[Gemini Extractor] Model ${model} failed with HTTP ${response.status}`);
+        return null;
+      }
+
+      const payload = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) return text;
+    } catch (err) {
+      console.warn(`[Gemini Extractor] Error calling ${model}:`, err instanceof Error ? err.message : err);
+    }
+  }
+
+  return null;
 }
 
 export async function extractStructuredPortfolio(
@@ -88,33 +155,8 @@ export async function extractStructuredPortfolio(
     return { portfolio: deterministic, parserMode: 'deterministic' };
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model,
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(extracted) }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-
-    if (!response.ok) {
-      return { portfolio: deterministic, parserMode: 'deterministic' };
-    }
-
-    const payload = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawJson = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+    const rawJson = await callGeminiWithFallback(apiKey, buildPrompt(extracted));
     if (!rawJson) {
       return { portfolio: deterministic, parserMode: 'deterministic' };
     }

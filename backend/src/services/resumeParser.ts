@@ -6,7 +6,7 @@ import type {
   ProjectItem,
   SkillCategories,
 } from '../types/portfolio.js';
-import type { ExtractedPdfContent } from './pdfExtractor.js';
+import type { ExtractedPdfContent, PdfLineMeta } from './pdfExtractor.js';
 
 type SectionKey =
   | 'header'
@@ -68,8 +68,10 @@ const SKILL_DICTIONARY: Array<{ category: keyof SkillCategories; items: string[]
   {
     category: 'frontend',
     items: [
+      'React Native',
       'React',
       'Next.js',
+      'Expo',
       'Vue',
       'Angular',
       'Tailwind CSS',
@@ -81,12 +83,15 @@ const SKILL_DICTIONARY: Array<{ category: keyof SkillCategories; items: string[]
       'Vite',
       'Svelte',
       'Bootstrap',
+      'React Hook Form',
+      'Clerk',
     ],
   },
   {
     category: 'backend',
     items: [
       'Node.js',
+      'Express.js',
       'Express',
       'FastAPI',
       'Django',
@@ -98,19 +103,28 @@ const SKILL_DICTIONARY: Array<{ category: keyof SkillCategories; items: string[]
       'NestJS',
       'gRPC',
       'Microservices',
+      'Socket.io',
+      'WebSockets',
+      'JWT',
+      'RBAC',
+      'Multer',
+      'LangChain',
+      'Gemini API',
+      'RAG',
     ],
   },
   {
     category: 'databases',
     items: [
+      'MongoDB Atlas',
+      'MongoDB',
       'PostgreSQL',
       'MySQL',
-      'MongoDB',
       'Redis',
       'SQLite',
       'DynamoDB',
       'Supabase',
-      'Firebase',
+      'NeonDB',
       'Prisma',
     ],
   },
@@ -122,14 +136,18 @@ const SKILL_DICTIONARY: Array<{ category: keyof SkillCategories; items: string[]
       'AWS',
       'GCP',
       'Azure',
-      'Git',
       'GitHub Actions',
+      'Git',
       'GitHub',
       'Linux',
       'Terraform',
       'CI/CD',
-      'Jest',
+      'Render',
+      'Vercel',
+      'EAS Build',
       'Vitest',
+      'Jest',
+      'Postman',
       'Figma',
     ],
   },
@@ -139,7 +157,9 @@ const DATE_RANGE_REGEX =
   /(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+)?(?:19|20)\d{2}\s*(?:[-–—to]+)\s*(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+)?(?:(?:19|20)\d{2}|Present|Current|Now)/i;
 const SINGLE_YEAR_REGEX = /\b(?:19|20)\d{2}\b/;
 const DEGREE_REGEX =
-  /\b(?:B\.?Tech|B\.?E\.?|B\.?S\.?|B\.?Sc\.?|M\.?Tech|M\.?S\.?|M\.?Sc\.?|MBA|Ph\.?D\.?|Bachelor(?:'s)?|Master(?:'s)?|Associate|Diploma)\b/i;
+  /\b(?:B\.?Tech|B\.?E\.?|B\.?S\.?|B\.?Sc\.?|M\.?Tech|M\.?S\.?|M\.?Sc\.?|MBA|Ph\.?D\.?|Bachelor(?:'s)?(?:\s+of\s+[A-Za-z]+)?|Master(?:'s)?(?:\s+of\s+[A-Za-z]+)?|Associate|Diploma|Intermediate|Class\s+X(?:II)?|Senior\s+Secondary|High\s+School)\b/i;
+const INSTITUTION_REGEX =
+  /\b(?:University|Institute|College|School|Academy|IIIT|IIT|NIT|BITS|Polytechnic)\b/i;
 const ROLE_HINT_REGEX =
   /\b(?:Engineer|Developer|Architect|Designer|Scientist|Analyst|Manager|Lead|Intern|Consultant|Specialist|Director|Programmer)\b/i;
 const BULLET_PREFIX_REGEX = /^[•●▪◦‣\-*>]+\s*/;
@@ -232,13 +252,14 @@ function extractTagsFromText(text: string): string[] {
       found.push(skill);
     }
   }
-  return found.slice(0, 6);
+  return found.slice(0, 8);
 }
 
-function parseExperienceLines(lines: string[]): ExperienceItem[] | undefined {
+function parseExperienceLines(lines: PdfLineMeta[]): ExperienceItem[] | undefined {
   if (lines.length === 0) return undefined;
   const items: ExperienceItem[] = [];
   let current: ExperienceItem | null = null;
+  let inBulletBlock = false;
 
   const pushCurrent = () => {
     if (current && (current.role || current.company)) {
@@ -247,8 +268,11 @@ function parseExperienceLines(lines: string[]): ExperienceItem[] | undefined {
   };
 
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (isBulletLine(line)) {
+    const line = lines[i].text;
+    const bullet = isBulletLine(line);
+
+    if (bullet) {
+      inBulletBlock = true;
       const text = stripBullet(line);
       if (current && text) {
         current.responsibilities.push(text);
@@ -258,10 +282,13 @@ function parseExperienceLines(lines: string[]): ExperienceItem[] | undefined {
 
     const dateMatch = line.match(DATE_RANGE_REGEX);
     if (dateMatch) {
+      inBulletBlock = false;
       const duration = dateMatch[0].trim();
-      const withoutDate = line.replace(dateMatch[0], '').replace(/[|·•\-–—,\s]+$/g, '').trim();
+      const withoutDate = line
+        .replace(dateMatch[0], '')
+        .replace(/[|·•\-–—,\s]+$/g, '')
+        .trim();
 
-      // Check if previous line was a role/company without date
       if (!withoutDate && current && !current.duration) {
         current.duration = duration;
         continue;
@@ -275,8 +302,8 @@ function parseExperienceLines(lines: string[]): ExperienceItem[] | undefined {
       if (splitParts.length >= 2) {
         role = splitParts[0];
         company = splitParts.slice(1).join(' · ');
-      } else if (!withoutDate && i > 0 && !isBulletLine(lines[i - 1])) {
-        role = lines[i - 1];
+      } else if (!withoutDate && i > 0 && !isBulletLine(lines[i - 1].text)) {
+        role = lines[i - 1].text;
       }
 
       current = {
@@ -289,11 +316,19 @@ function parseExperienceLines(lines: string[]): ExperienceItem[] | undefined {
       continue;
     }
 
-    // Non-bullet line without a date: could be company line right after role+date, or a new entry header
+    // Wrapped continuation of the previous bullet line!
+    if (inBulletBlock && current && current.responsibilities.length > 0) {
+      const lastIdx = current.responsibilities.length - 1;
+      current.responsibilities[lastIdx] = `${current.responsibilities[lastIdx]} ${line}`.trim();
+      continue;
+    }
+
+    // Non-bullet line right after role+date is the company/location line
     const parts = line.split(/\s*(?:\||·|@|—|–|\s-\s)\s*/).filter(Boolean);
-    if (current && !current.company && current.responsibilities.length === 0 && parts.length <= 2) {
-      current.company = line;
+    if (current && !current.company && current.responsibilities.length === 0) {
+      current.company = parts.join(' · ');
     } else if (parts.length >= 2 && ROLE_HINT_REGEX.test(parts[0])) {
+      inBulletBlock = false;
       pushCurrent();
       current = {
         id: `exp-${items.length + 1}`,
@@ -311,10 +346,11 @@ function parseExperienceLines(lines: string[]): ExperienceItem[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
-function parseEducationLines(lines: string[]): EducationItem[] | undefined {
+function parseEducationLines(lines: PdfLineMeta[]): EducationItem[] | undefined {
   if (lines.length === 0) return undefined;
   const items: EducationItem[] = [];
   let current: EducationItem | null = null;
+  let pendingInstitution: string | undefined;
 
   const pushCurrent = () => {
     if (current && (current.degree || current.institution)) {
@@ -322,30 +358,57 @@ function parseEducationLines(lines: string[]): EducationItem[] | undefined {
     }
   };
 
-  for (const rawLine of lines) {
-    const line = stripBullet(rawLine);
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = stripBullet(lines[i].text);
+    if (!line) continue;
+
     const dateMatch = line.match(DATE_RANGE_REGEX) || line.match(SINGLE_YEAR_REGEX);
     const hasDegree = DEGREE_REGEX.test(line);
+    const hasInstitutionHint = INSTITUTION_REGEX.test(line);
+    const nextLine = i + 1 < lines.length ? stripBullet(lines[i + 1].text) : '';
+    const nextIsDegreeOrDate =
+      Boolean(nextLine) &&
+      (DEGREE_REGEX.test(nextLine) || DATE_RANGE_REGEX.test(nextLine) || SINGLE_YEAR_REGEX.test(nextLine));
 
-    if (hasDegree || (dateMatch && (!current || current.duration))) {
-      if (hasDegree || !current) {
+    // Handle 2-line format where Institution appears BEFORE Degree + Year
+    if (!hasDegree && !dateMatch && (hasInstitutionHint || nextIsDegreeOrDate)) {
+      if (current && !current.institution && !nextIsDegreeOrDate) {
+        current.institution = line.replace(/\s*\|\s*/g, ' · ');
+      } else {
+        pendingInstitution = line.replace(/\s*\|\s*/g, ' · ');
+      }
+      continue;
+    }
+
+    if (hasDegree || dateMatch) {
+      if (hasDegree || !current || current.duration) {
         pushCurrent();
         const duration = dateMatch ? dateMatch[0].trim() : '';
         const cleaned = duration
           ? line.replace(duration, '').replace(/[|·•\-–—,\s]+$/g, '').trim()
           : line;
-        const parts = cleaned.split(/\s*(?:\||·|—|–|,|\s-\s)\s*/).filter(Boolean);
+        const parts = cleaned.split(/\s*(?:\||·|—|–|\s-\s)\s*/).filter(Boolean);
+
+        // Determine degree vs institution on single-line entries
+        let degree = parts[0] || cleaned;
+        let institution = pendingInstitution || parts.slice(1).join(' · ');
+        if (!pendingInstitution && parts.length >= 2 && INSTITUTION_REGEX.test(parts[0]) && !DEGREE_REGEX.test(parts[0])) {
+          institution = parts[0];
+          degree = parts.slice(1).join(' · ');
+        }
+
         current = {
           id: `edu-${items.length + 1}`,
-          degree: parts[0] || cleaned,
-          institution: parts.slice(1).join(', '),
+          degree,
+          institution,
           duration,
         };
+        pendingInstitution = undefined;
       } else if (dateMatch && !current.duration) {
         current.duration = dateMatch[0].trim();
         const rem = line.replace(current.duration, '').replace(/[|·•\-–—,\s]+$/g, '').trim();
         if (rem && !current.institution) {
-          current.institution = rem;
+          current.institution = rem.replace(/\s*\|\s*/g, ' · ');
         }
       }
       continue;
@@ -353,7 +416,7 @@ function parseEducationLines(lines: string[]): EducationItem[] | undefined {
 
     if (current) {
       if (!current.institution) {
-        current.institution = line;
+        current.institution = line.replace(/\s*\|\s*/g, ' · ');
       } else {
         current.details = current.details ? `${current.details} ${line}` : line;
       }
@@ -364,18 +427,68 @@ function parseEducationLines(lines: string[]): EducationItem[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
-function parseProjectsLines(lines: string[], pdfLinks: string[]): ProjectItem[] | undefined {
+function looksLikeTechStackLine(line: string): boolean {
+  const commaCount = (line.match(/,/g) || []).length;
+  if (commaCount < 2) return false;
+  if (/[.!?]$/.test(line.trim())) return false;
+  return extractTagsFromText(line).length >= 2;
+}
+
+function isProjectHeaderCandidate(
+  meta: PdfLineMeta,
+  current: ProjectItem | null,
+  inBulletBlock: boolean,
+): boolean {
+  const line = meta.text;
+  if (isBulletLine(line)) return false;
+
+  const hasHeaderBadgesOrLinks =
+    /\|\s*(?:Live(?:\s+Portal)?|GitHub|Download\s+APK|Demo|Source)\b/i.test(line) ||
+    /(?:Live(?:\s+Portal)?|GitHub|Download\s+APK)\s*·\s*(?:Live(?:\s+Portal)?|GitHub|Download\s+APK)/i.test(line) ||
+    meta.links.length > 0;
+
+  if (hasHeaderBadgesOrLinks) return true;
+
+  // Never split a wrapped continuation line inside a bullet list unless it's clearly bold or a link header
+  if (inBulletBlock) {
+    return meta.isBold && !looksLikeTechStackLine(line) && line.length <= 95;
+  }
+
+  if (meta.isBold && !looksLikeTechStackLine(line) && line.length <= 100) return true;
+
+  if (!current) return true;
+
+  // Fallback for plain PDFs (like pdfkit tests without bold metadata or bullet lists)
+  const startsLowercase = /^[a-z]/.test(line);
+  if (startsLowercase || looksLikeTechStackLine(line)) return false;
+  return line.length <= 95 && current.description.length > 0;
+}
+
+function cleanProjectTitle(line: string): string {
+  return line
+    .replace(/https?:\/\/[^\s]+/gi, '')
+    .replace(/\b(?:Download\s+APK|Live\s+Portal|Live\s+Demo|Live|GitHub|Demo|Source)\b(?:\s*[·|]\s*\b(?:Download\s+APK|Live\s+Portal|Live\s+Demo|Live|GitHub|Demo|Source)\b)*/gi, '')
+    .replace(/[|·—–\s]+$/g, '')
+    .trim();
+}
+
+function parseProjectsLines(lines: PdfLineMeta[], pdfLinks: string[]): ProjectItem[] | undefined {
   if (lines.length === 0) return undefined;
   const items: ProjectItem[] = [];
   let current: ProjectItem | null = null;
+  let inBulletBlock = false;
+  const bullets: string[] = [];
 
   const githubRepoLinks = pdfLinks.filter((u) => /github\.com\/[^/\s]+\/[^/\s]+/i.test(u));
 
   const finalizeCurrent = () => {
     if (!current) return;
+    if (bullets.length > 0) {
+      current.description = bullets.join(' ');
+    }
     const combinedText = `${current.name} ${current.description}`;
     const detectedTags = extractTagsFromText(combinedText);
-    current.tags = Array.from(new Set([...current.tags, ...detectedTags])).slice(0, 6);
+    current.tags = Array.from(new Set([...current.tags, ...detectedTags])).slice(0, 8);
 
     if (!current.githubUrl) {
       const slugMatch = current.name.toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -388,25 +501,29 @@ function parseProjectsLines(lines: string[], pdfLinks: string[]): ProjectItem[] 
     if (current.name && (current.description || current.tags.length > 0)) {
       items.push(current);
     }
+    bullets.length = 0;
   };
 
-  for (const rawLine of lines) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const meta = lines[i];
+    const rawLine = meta.text;
     const bullet = isBulletLine(rawLine);
     const line = stripBullet(rawLine);
 
     const ghInline = line.match(/https?:\/\/(?:www\.)?github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/i);
     const liveInline = line.match(/https?:\/\/(?!.*(?:github\.com|linkedin\.com))[^\s]+/i);
 
-    if (!bullet && line.length <= 95 && (!current || current.description.length > 0)) {
-      // Looks like a project title line
-      finalizeCurrent();
+    const ghFromMeta = meta.links.find((l) => /github\.com\/[^/\s]+\/[^/\s]+/i.test(l));
+    const liveFromMeta = meta.links.find(
+      (l) => !/github\.com|linkedin\.com|expo\.dev|drive\.google\.com|mailto:/i.test(l),
+    );
 
-      const cleanedTitle = line
-        .replace(ghInline?.[0] ?? '', '')
-        .replace(liveInline?.[0] ?? '', '')
-        .replace(/[|·—–\s]+$/g, '')
-        .trim();
-      const parts = cleanedTitle.split(/\s*(?:\||—|–)\s*/).filter(Boolean);
+    if (isProjectHeaderCandidate(meta, current, inBulletBlock)) {
+      finalizeCurrent();
+      inBulletBlock = false;
+
+      const cleanedTitle = cleanProjectTitle(line);
+      const parts = cleanedTitle.split(/\s*\|\s*/).filter(Boolean);
       const name = parts[0] || cleanedTitle;
       const inlineTech = parts.slice(1).join(' ');
 
@@ -415,8 +532,8 @@ function parseProjectsLines(lines: string[], pdfLinks: string[]): ProjectItem[] 
         name,
         description: '',
         tags: extractTagsFromText(inlineTech),
-        githubUrl: ghInline ? normalizeUrl(ghInline[0]) : undefined,
-        liveDemoUrl: liveInline ? normalizeUrl(liveInline[0]) : undefined,
+        githubUrl: normalizeUrl(ghFromMeta || ghInline?.[0]),
+        liveDemoUrl: normalizeUrl(liveFromMeta || liveInline?.[0]),
       };
       continue;
     }
@@ -431,8 +548,15 @@ function parseProjectsLines(lines: string[], pdfLinks: string[]): ProjectItem[] 
       continue;
     }
 
-    if (ghInline && !current.githubUrl) current.githubUrl = normalizeUrl(ghInline[0]);
-    if (liveInline && !current.liveDemoUrl) current.liveDemoUrl = normalizeUrl(liveInline[0]);
+    if (!bullet && bullets.length === 0 && !current.description && looksLikeTechStackLine(line)) {
+      current.tags = Array.from(new Set([...current.tags, ...extractTagsFromText(line)])).slice(0, 8);
+      continue;
+    }
+
+    if (ghFromMeta || ghInline) current.githubUrl = current.githubUrl || normalizeUrl(ghFromMeta || ghInline?.[0]);
+    if (liveFromMeta || liveInline) {
+      current.liveDemoUrl = current.liveDemoUrl || normalizeUrl(liveFromMeta || liveInline?.[0]);
+    }
 
     const cleanedDesc = line
       .replace(ghInline?.[0] ?? '', '')
@@ -440,7 +564,14 @@ function parseProjectsLines(lines: string[], pdfLinks: string[]): ProjectItem[] 
       .replace(/\b(?:GitHub|Live Demo)\s*:\s*/gi, '')
       .trim();
 
-    if (cleanedDesc) {
+    if (!cleanedDesc) continue;
+
+    if (bullet) {
+      inBulletBlock = true;
+      bullets.push(cleanedDesc);
+    } else if (inBulletBlock && bullets.length > 0) {
+      bullets[bullets.length - 1] = `${bullets[bullets.length - 1]} ${cleanedDesc}`.trim();
+    } else {
       current.description = current.description ? `${current.description} ${cleanedDesc}` : cleanedDesc;
     }
   }
@@ -449,14 +580,25 @@ function parseProjectsLines(lines: string[], pdfLinks: string[]): ProjectItem[] 
   return items.length > 0 ? items : undefined;
 }
 
-function parseCertificationLines(lines: string[]): CertificationItem[] | undefined {
+function parseCertificationLines(lines: PdfLineMeta[]): CertificationItem[] | undefined {
   if (lines.length === 0) return undefined;
   const items: CertificationItem[] = [];
   const icons: Array<'award' | 'shield' | 'star'> = ['award', 'shield', 'star'];
 
-  for (const rawLine of lines) {
-    const line = stripBullet(rawLine);
+  for (const meta of lines) {
+    const line = stripBullet(meta.text);
     if (!line) continue;
+    const colonParts = line.split(/:\s+/);
+    if (colonParts.length >= 2 && colonParts[0].length <= 36) {
+      items.push({
+        id: `cert-${items.length + 1}`,
+        title: colonParts[0].trim(),
+        issuer: colonParts.slice(1).join(': ').trim(),
+        icon: icons[items.length % icons.length],
+      });
+      continue;
+    }
+
     const parts = line.split(/\s*(?:\||·|—|–|\s-\s)\s*/).filter(Boolean);
     items.push({
       id: `cert-${items.length + 1}`,
@@ -474,7 +616,7 @@ export function parseResumeDeterministically(
   filename: string,
   sizeBytes: number,
 ): PortfolioData {
-  const sections: Record<SectionKey, string[]> = {
+  const sections: Record<SectionKey, PdfLineMeta[]> = {
     header: [],
     about: [],
     experience: [],
@@ -485,56 +627,66 @@ export function parseResumeDeterministically(
   };
 
   let activeSection: SectionKey = 'header';
-  for (const line of extracted.lines) {
-    const matchedHeading = detectSectionHeading(line);
+  const metaList =
+    extracted.lineMeta && extracted.lineMeta.length === extracted.lines.length
+      ? extracted.lineMeta
+      : extracted.lines.map((text) => ({ text, links: [], isBold: false }));
+
+  for (const meta of metaList) {
+    const matchedHeading = detectSectionHeading(meta.text);
     if (matchedHeading) {
       activeSection = matchedHeading;
       continue;
     }
-    sections[activeSection].push(line);
+    sections[activeSection].push(meta);
   }
 
   const combinedTextAndLinks = `${extracted.rawText}\n${extracted.links.join('\n')}`;
 
-  // Contact info from text and PDF annotations
+  // Prefer full hyperlink annotations for contact links over shortened display text
   const emailFromLink = extracted.links.find((l) => /^mailto:/i.test(l))?.replace(/^mailto:/i, '');
   const emailFromText = extracted.rawText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)?.[0];
   const email = emailFromLink || emailFromText;
 
   const githubRaw =
-    extracted.links.find((l) => /github\.com\/[A-Za-z0-9_-]+$/i.test(l)) ||
+    extracted.links.find((l) => /github\.com\/[A-Za-z0-9_-]+\/?$/i.test(l)) ||
     combinedTextAndLinks.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[A-Za-z0-9_-]+/i)?.[0];
 
   const linkedinRaw =
-    extracted.links.find((l) => /linkedin\.com\/in\/[A-Za-z0-9_-]+/i.test(l)) ||
+    extracted.links.find((l) => /linkedin\.com\/in\/[A-Za-z0-9_-]+\/?$/i.test(l)) ||
     combinedTextAndLinks.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9_-]+/i)?.[0];
 
-  // Header name & role extraction (strictly from resume header lines, fallback to filename only if needed)
-  const cleanHeaderLines = sections.header.filter(
-    (l) =>
-      !/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(l) &&
-      !/github\.com|linkedin\.com|https?:\/\//i.test(l) &&
-      !/^\+?\d[\d\s().-]{7,}$/.test(l),
-  );
+  const cleanHeaderLines = sections.header
+    .map((m) => m.text)
+    .filter(
+      (l) =>
+        !/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(l) &&
+        !/github\.com|linkedin\.com|https?:\/\//i.test(l) &&
+        !/^\+?\d[\d\s().-]{7,}$/.test(l),
+    );
 
-  const nameLine = cleanHeaderLines.find((l) => l.length >= 2 && l.length <= 45 && !ROLE_HINT_REGEX.test(l)) ||
+  const nameLine =
+    cleanHeaderLines.find((l) => l.length >= 2 && l.length <= 45 && !ROLE_HINT_REGEX.test(l)) ||
     cleanHeaderLines[0] ||
     deriveNameFromFilename(filename);
 
-  const roleLine =
-    cleanHeaderLines.find((l) => l !== nameLine && (ROLE_HINT_REGEX.test(l) || l.length <= 55)) || undefined;
-
-  const summary =
-    sections.about.length > 0
-      ? [sections.about.map(stripBullet).join(' ').replace(/\s+/g, ' ').trim()]
-      : undefined;
-
   const experience = parseExperienceLines(sections.experience);
   const education = parseEducationLines(sections.education);
-  const skillsText = sections.skills.length > 0 ? sections.skills.join(' ') : extracted.rawText;
+  const skillsText =
+    sections.skills.length > 0 ? sections.skills.map((m) => m.text).join(' ') : extracted.rawText;
   const skills = extractMatchingSkills(skillsText);
   const projects = parseProjectsLines(sections.projects, extracted.links);
   const certifications = parseCertificationLines(sections.certifications);
+
+  const roleFromHeader =
+    cleanHeaderLines.find((l) => l !== nameLine && (ROLE_HINT_REGEX.test(l) || l.length <= 55)) ||
+    undefined;
+  const roleLine = roleFromHeader || experience?.[0]?.role;
+
+  const summary =
+    sections.about.length > 0
+      ? [sections.about.map((m) => stripBullet(m.text)).join(' ').replace(/\s+/g, ' ').trim()]
+      : undefined;
 
   const flatSkills = skills
     ? [

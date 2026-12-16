@@ -1,7 +1,14 @@
 import { AppError } from '../utils/appError.js';
 
+export interface PdfLineMeta {
+  text: string;
+  links: string[];
+  isBold: boolean;
+}
+
 export interface ExtractedPdfContent {
   lines: string[];
+  lineMeta: PdfLineMeta[];
   rawText: string;
   links: string[];
   pageCount: number;
@@ -10,15 +17,27 @@ export interface ExtractedPdfContent {
 interface PdfTextItem {
   str: string;
   transform: number[];
+  width?: number;
+  fontName?: string;
 }
 
 interface PdfAnnotation {
   url?: string;
+  rect?: number[];
 }
 
 export function isPdfBuffer(buffer: Buffer): boolean {
   if (!buffer || buffer.length < 5) return false;
   return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+}
+
+function cleanPdfSpacing(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s+([.,;:])/g, '$1')
+    .trim();
 }
 
 export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfContent> {
@@ -40,21 +59,34 @@ export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfCon
 
     const doc = await loadingTask.promise;
     const allLines: string[] = [];
+    const allLineMeta: PdfLineMeta[] = [];
     const linkSet = new Set<string>();
 
     for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
       const page = await doc.getPage(pageNum);
 
-      // Extract hyperlink annotations (e.g. GitHub, LinkedIn, mailto, live demo links)
-      const annotations = (await page.getAnnotations()) as PdfAnnotation[];
-      for (const ann of annotations) {
+      // Extract hyperlink annotations along with their Y bounding range
+      const rawAnnotations = (await page.getAnnotations()) as PdfAnnotation[];
+      const pageLinks: Array<{ url: string; yMin: number; yMax: number }> = [];
+      for (const ann of rawAnnotations) {
         if (ann.url && typeof ann.url === 'string') {
-          linkSet.add(ann.url.trim());
+          const cleanUrl = ann.url.trim();
+          linkSet.add(cleanUrl);
+          if (Array.isArray(ann.rect) && ann.rect.length === 4) {
+            const yMin = Math.min(ann.rect[1], ann.rect[3]) - 4;
+            const yMax = Math.max(ann.rect[1], ann.rect[3]) + 4;
+            pageLinks.push({ url: cleanUrl, yMin, yMax });
+          }
         }
       }
 
       const content = await page.getTextContent();
-      const rows: Array<{ y: number; items: Array<{ x: number; text: string }> }> = [];
+      const styles = (content as { styles?: Record<string, { fontFamily?: string }> }).styles ?? {};
+
+      const rows: Array<{
+        y: number;
+        items: Array<{ x: number; width: number; text: string; isBold: boolean }>;
+      }> = [];
 
       for (const rawItem of content.items) {
         if (!('str' in rawItem) || !('transform' in rawItem)) continue;
@@ -64,32 +96,70 @@ export async function extractPdfContent(buffer: Buffer): Promise<ExtractedPdfCon
 
         const x = item.transform[4];
         const y = item.transform[5];
+        const width = typeof item.width === 'number' ? item.width : 0;
+        const fontName = item.fontName || '';
+        const fontFamily = styles[fontName]?.fontFamily || '';
+        const isBold = /bold|bx\d*|black|heavy|semibold|demi/i.test(`${fontName} ${fontFamily}`);
 
         let row = rows.find((r) => Math.abs(r.y - y) <= 3);
         if (!row) {
           row = { y, items: [] };
           rows.push(row);
         }
-        row.items.push({ x, text });
+        row.items.push({ x, width, text, isBold });
       }
 
       // PDF coordinates have origin at bottom-left, so sort descending by Y, ascending by X
       rows.sort((a, b) => b.y - a.y);
       for (const row of rows) {
         row.items.sort((a, b) => a.x - b.x);
-        const line = row.items
-          .map((it) => it.text)
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (line) {
-          allLines.push(line);
+
+        let line = '';
+        let boldChars = 0;
+        let totalChars = 0;
+
+        for (let i = 0; i < row.items.length; i += 1) {
+          const item = row.items[i];
+          const trimmed = item.text.trim();
+          totalChars += trimmed.length;
+          if (item.isBold) boldChars += trimmed.length;
+
+          if (i === 0) {
+            line = item.text;
+          } else {
+            const prev = row.items[i - 1];
+            const gap = item.x - (prev.x + prev.width);
+            // Large horizontal gap indicates right-aligned column metadata (dates/locations/links)
+            if (gap > 28 && !line.trimEnd().endsWith('|') && !line.trimEnd().endsWith('·')) {
+              line = `${line.trimEnd()} | ${item.text.trimStart()}`;
+            } else {
+              line = `${line} ${item.text}`;
+            }
+          }
+        }
+
+        const cleaned = cleanPdfSpacing(line);
+        if (cleaned) {
+          const matchingLinks = Array.from(
+            new Set(
+              pageLinks
+                .filter((lnk) => row.y >= lnk.yMin && row.y <= lnk.yMax)
+                .map((lnk) => lnk.url),
+            ),
+          );
+          allLines.push(cleaned);
+          allLineMeta.push({
+            text: cleaned,
+            links: matchingLinks,
+            isBold: totalChars > 0 && boldChars / totalChars >= 0.45,
+          });
         }
       }
     }
 
     return {
       lines: allLines,
+      lineMeta: allLineMeta,
       rawText: allLines.join('\n'),
       links: Array.from(linkSet),
       pageCount: doc.numPages,
