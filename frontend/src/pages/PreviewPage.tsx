@@ -59,7 +59,7 @@ export function PreviewPage() {
           >
             <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-0">
               <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-r from-on-surface/85 via-on-surface/70 to-on-surface/50" />
+              <div className="absolute inset-0 bg-gradient-to-r from-on-surface/80 via-on-surface/65 to-on-surface/45" />
             </div>
 
             <div className="relative z-10 flex items-start gap-md min-w-0">

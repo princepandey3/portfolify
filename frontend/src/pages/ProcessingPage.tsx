@@ -75,7 +75,7 @@ export function ProcessingPage() {
       <main className="relative overflow-hidden flex-1 flex items-center justify-center px-md py-lg sm:py-xl lg:py-2xl bg-on-surface">
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-0">
           <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-on-surface/55" />
+          <div className="absolute inset-0 bg-on-surface/50" />
         </div>
 
         <div className="relative z-10 w-full max-w-2xl">

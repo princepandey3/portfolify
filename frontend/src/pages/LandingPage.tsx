@@ -94,7 +94,7 @@ export function LandingPage() {
         <section id="home" className="relative overflow-hidden py-xl sm:py-2xl lg:py-3xl bg-on-surface">
           <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-0">
             <img src="/images/scenic_hero_bg.jpg" alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-on-surface/85 via-on-surface/65 to-on-surface/45" />
+            <div className="absolute inset-0 bg-gradient-to-r from-on-surface/80 via-on-surface/60 to-on-surface/45" />
 
             <span
               className="falling-star"
