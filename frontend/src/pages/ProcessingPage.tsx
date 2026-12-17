@@ -105,11 +105,19 @@ export function ProcessingPage() {
                   {uploadStatus === 'error' ? 'PRESS NOTICE' : 'WRITING IN PROGRESS'}
                 </span>
                 <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-                  {uploadStatus === 'error' ? 'Manuscript Could Not Be Read' : 'Penning Your Career Story'}
+                  {uploadStatus === 'error'
+                    ? uploadError?.toLowerCase().includes('not appear to be a resume') ||
+                      uploadError?.toLowerCase().includes('not a resume')
+                      ? 'This File Does Not Look Like a Resume'
+                      : 'Manuscript Could Not Be Read'
+                    : 'Penning Your Career Story'}
                 </h1>
                 <p className="font-body text-body-md text-on-surface-variant text-pretty">
                   {uploadStatus === 'error'
-                    ? 'We could not extract readable sections from the uploaded PDF.'
+                    ? uploadError?.toLowerCase().includes('not appear to be a resume') ||
+                      uploadError?.toLowerCase().includes('not a resume')
+                      ? 'Portfolify builds portfolios only from resumes or CVs containing sections like Experience, Education, Skills, or Projects.'
+                      : 'We could not extract readable sections from the uploaded PDF.'
                     : "We're reading through your pages, noting every milestone, and binding them into a personal portfolio."}
                 </p>
               </div>

@@ -2,6 +2,7 @@ import type { ExternalLinkItem, PortfolioData } from '../types/portfolio.js';
 import { sanitizeEmail, sanitizeExternalUrl } from '../utils/urlValidator.js';
 import type { ExtractedPdfContent } from './pdfExtractor.js';
 import { formatFileSize, parseResumeDeterministically } from './resumeParser.js';
+import { assertIsResumeDocument } from './resumeValidator.js';
 
 interface LlmExtractionResult {
   portfolio: PortfolioData;
@@ -25,8 +26,10 @@ function buildPrompt(extracted: ExtractedPdfContent): string {
     'Match each institution with its own degree and dates accurately.',
     'IMPORTANT: Attach EVERY relevant certificate, GitHub, live demo, APK, or profile link from the line-link mappings into its respective section (experience[].links, projects[].githubUrl/liveDemoUrl/extraLinks, certifications[].links, contact.extraLinks). Do not leave link-only bullets like "Internship Certificate" as plain text when a URL is attached—place them in experience[].links instead.',
     'If a section or field is not present in the resume, omit it or return null/empty array.',
+    'Set "isResume" to true ONLY if this PDF is a personal resume or CV; set "isResume" to false if it is an invoice, receipt, assignment, question paper, ticket, medical report, book chapter, or unrelated document.',
     'Return valid JSON matching this exact schema:',
     JSON.stringify({
+      isResume: 'boolean',
       name: 'string',
       role: 'string | null',
       tagline: 'string | null',
@@ -193,6 +196,9 @@ export async function extractStructuredPortfolio(
   sizeBytes: number,
 ): Promise<LlmExtractionResult> {
   const deterministic = parseResumeDeterministically(extracted, filename, sizeBytes);
+  // Pre-screen blank/non-resume documents deterministically before invoking Gemini
+  assertIsResumeDocument(extracted, deterministic);
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
 
   if (!apiKey || extracted.rawText.trim().length < 30) {
@@ -206,6 +212,8 @@ export async function extractStructuredPortfolio(
     }
 
     const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+    const llmIsResume = typeof parsed.isResume === 'boolean' ? parsed.isResume : undefined;
+    assertIsResumeDocument(extracted, deterministic, llmIsResume);
     const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : deterministic.name;
     const role = typeof parsed.role === 'string' && parsed.role.trim() ? parsed.role.trim() : deterministic.role;
     const first = name.split(/\s+/)[0]?.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'PORTFOLIO';
@@ -296,7 +304,10 @@ export async function extractStructuredPortfolio(
     };
 
     return { portfolio: merged, parserMode: 'llm-gemini' };
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && (err as { code?: string }).code === 'NOT_A_RESUME') {
+      throw err;
+    }
     return { portfolio: deterministic, parserMode: 'deterministic' };
   }
 }

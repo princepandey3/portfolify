@@ -176,7 +176,7 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function detectSectionHeading(line: string): SectionKey | null {
+export function detectSectionHeading(line: string): SectionKey | null {
   const cleaned = line.replace(/[:\-–—|]+$/g, '').trim();
   if (cleaned.length > 48) return null;
   for (const entry of SECTION_PATTERNS) {

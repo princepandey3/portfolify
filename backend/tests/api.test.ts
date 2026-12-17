@@ -282,6 +282,52 @@ describe('Portfolify Backend API', () => {
     );
   });
 
+  it('rejects non-resume PDFs (invoices, assignments, random docs, and blank PDFs) with NOT_A_RESUME', async () => {
+    const invoicePdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('TAX INVOICE');
+      doc.fontSize(11).text('Invoice Number: INV-2026-104');
+      doc.text('Bill To: Acme Logistics Pvt Ltd | GSTIN: 08ABCDE1234F1Z5');
+      doc.text('Item: Python Automation Support | Qty: 1 | Subtotal: $500.00 | Amount Due: $500.00');
+    });
+    const invoiceRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', invoicePdf, { filename: 'invoice.pdf', contentType: 'application/pdf' });
+    assert.equal(invoiceRes.status, 422);
+    assert.equal(invoiceRes.body.error.code, 'NOT_A_RESUME');
+    assert.match(invoiceRes.body.error.message, /not appear to be a resume/i);
+
+    const assignmentPdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('Full Stack Technical Assessment');
+      doc.fontSize(11).text('Submission Guidelines | Maximum Marks: 100 | Evaluation Criteria');
+      doc.text('Build a React and Node.js app with MongoDB and follow all instructions carefully.');
+    });
+    const assignmentRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', assignmentPdf, { filename: 'assignment.pdf', contentType: 'application/pdf' });
+    assert.equal(assignmentRes.status, 422);
+    assert.equal(assignmentRes.body.error.code, 'NOT_A_RESUME');
+
+    const recipePdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(18).text('Sunday Banana Pancakes');
+      doc.fontSize(11).text('Ingredients: 2 ripe bananas, 1 cup flour, 1 tablespoon sugar.');
+      doc.text('Preheat the oven and whisk together until smooth.');
+    });
+    const recipeRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', recipePdf, { filename: 'pancakes.pdf', contentType: 'application/pdf' });
+    assert.equal(recipeRes.status, 422);
+    assert.equal(recipeRes.body.error.code, 'NOT_A_RESUME');
+
+    const emptyPdf = await buildPdfBuffer((doc) => {
+      doc.fontSize(12).text('   ');
+    });
+    const emptyRes = await request(app)
+      .post('/api/resumes/upload')
+      .attach('resume', emptyPdf, { filename: 'blank.pdf', contentType: 'application/pdf' });
+    assert.equal(emptyRes.status, 422);
+    assert.equal(emptyRes.body.error.code, 'NOT_A_RESUME');
+  });
+
   it('rejects malformed, placeholder, and unsafe URLs gracefully', async () => {
     const { sanitizeEmail, sanitizeExternalUrl } = await import('../src/utils/urlValidator.js');
     assert.equal(sanitizeExternalUrl('javascript:alert(1)'), undefined);

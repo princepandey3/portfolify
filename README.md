@@ -88,7 +88,7 @@ Per project requirements, the generated portfolio **never invents personal detai
 - CORS origin matching (`createApp()` in `app.ts`) reads comma-separated `CORS_ORIGIN` values (supporting wildcard subdomains such as `https://*.vercel.app`) and returns structured `403 CORS_FORBIDDEN` errors on unauthorized origins.
 
 ### 5. Error Handling & Edge Cases
-- **Upload Validation (`resumes.ts` & `app.ts`)**: Rejects non-PDF files (`400 UNSUPPORTED_FILE_TYPE`), missing files (`400 MISSING_FILE`), oversized payloads > 10 MB via Multer (`413 LIMIT_FILE_SIZE`), spoofed headers (`400 INVALID_PDF_FORMAT`), and encrypted/unreadable PDFs (`422 PDF_PARSE_FAILED`).
+- **Upload & Resume Content Validation (`resumes.ts`, `resumeValidator.ts` & `app.ts`)**: Rejects non-PDF files (`400 UNSUPPORTED_FILE_TYPE`), missing files (`400 MISSING_FILE`), oversized payloads > 10 MB via Multer (`413 LIMIT_FILE_SIZE`), spoofed headers (`400 INVALID_PDF_FORMAT`), encrypted/unreadable PDFs (`422 PDF_PARSE_FAILED`), and non-resume PDFs such as invoices, assignments, recipes, tickets, or blank PDFs (`422 NOT_A_RESUME`).
 - **Handle Lookup Recovery (`PortfolioPage.tsx`)**: Navigating to an unknown `/portfolio/:handle` triggers `loadPortfolioByHandle()`; on `404`, an inline non-blocking notice banner explains the missing handle and lets visitors jump back to the active folio.
 
 ### 6. Trade-offs & Known Limitations
@@ -196,7 +196,7 @@ Errors return JSON `{ "error": { "code": "...", "message": "..." } }`:
 - `403 CORS_FORBIDDEN`
 - `404 NOT_FOUND`
 - `413 LIMIT_FILE_SIZE`
-- `422 PDF_PARSE_FAILED`
+- `422 PDF_PARSE_FAILED` / `NOT_A_RESUME`
 
 ### Environment Variables
 
